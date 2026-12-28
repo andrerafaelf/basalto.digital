@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { request } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { after, before, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { server } from '../server.mjs';
 
 let base;
@@ -71,4 +76,23 @@ test('health check and security headers', async () => {
 	const res = await fetch(base + '/healthz');
 	assert.equal(await res.text(), 'ok\n');
 	assert.match(res.headers.get('content-security-policy'), /frame-ancestors 'none'/);
+});
+
+// The VPS runs it as /opt/basalto/current/server.mjs, and "current" is a link.
+test('starts when run through a linked folder', async () => {
+	const dir = mkdtempSync(join(tmpdir(), 'basalto-'));
+	const link = join(dir, 'current');
+	symlinkSync(fileURLToPath(new URL('..', import.meta.url)), link, 'junction');
+	const child = spawn(process.execPath, [join(link, 'server.mjs')], { env: { ...process.env, HOST: '127.0.0.1', PORT: '0' } });
+	try {
+		const started = await Promise.race([
+			once(child.stdout, 'data').then(([line]) => String(line)),
+			once(child, 'exit').then(([code]) => `exited with ${code}`)
+		]);
+		assert.match(started, /\[basalto\] http/);
+	} finally {
+		child.kill();
+		rmSync(link);
+		rmSync(dir, { recursive: true });
+	}
 });

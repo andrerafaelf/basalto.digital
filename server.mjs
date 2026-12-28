@@ -1,7 +1,7 @@
 // Serves public/ from memory. No dependencies.
 // HOST and PORT come from /etc/basalto.env on the VPS. Locally: npm start
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -53,7 +53,8 @@ export const server = createServer((req, res) => {
 	send(found ? 200 : 404, { ...headers, 'content-length': body.length, ...(encoding !== 'identity' && { 'content-encoding': encoding }) }, body);
 });
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+// realpath: on the VPS it is started through the "current" link.
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
 	const { HOST = '127.0.0.1', PORT = '4300' } = process.env;
 	server.listen(Number(PORT), HOST, () => console.log(`[basalto] http://${HOST}:${PORT}`));
 	for (const signal of ['SIGTERM', 'SIGINT']) process.on(signal, () => server.close(() => process.exit(0)).closeAllConnections());
