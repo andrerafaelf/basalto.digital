@@ -1,0 +1,12 @@
+node_modules
+build
+.svelte-kit
+.env
+.env.*
+.hallmark
+.superpowers
+.lighthouseci
+test-results
+playwright-report
+docs/textos-para-ler.html
+*.tar.gz

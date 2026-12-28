@@ -1,0 +1,107 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - '.gitignore'
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ github.ref }}
+
+env:
+  NODE_VERSION: 22
+  DOMAIN: basalto.digital
+  APP_DIR: /opt/basalto
+  VPS_PORT: ${{ secrets.VPS_PORT || '22' }}
+
+jobs:
+  check:
+    name: Test and package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Test
+        run: npm test
+
+      - name: Check deploy script
+        run: bash -n deploy/deploy.sh
+
+      # No dependencies and no build step: these files are the whole site.
+      - name: Package
+        run: tar -czf basalto-build.tar.gz server.mjs package.json public
+
+      - name: Upload build artifact
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: basalto-build
+          path: basalto-build.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+
+  # Runs once the repo variable DEPLOY_ENABLED is "true" (Settings > Secrets and
+  # variables > Actions > Variables). Set it to anything else to pause deploys.
+  deploy:
+    name: Deploy to VPS
+    runs-on: ubuntu-latest
+    needs: check
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Download build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: basalto-build
+
+      - name: Prepare app dir on VPS
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ env.VPS_PORT }}
+          script: |
+            set -e
+            sudo install -d -o "$(id -un)" -g "$(id -gn)" ${{ env.APP_DIR }}
+
+      - name: Copy deploy files to VPS
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ env.VPS_PORT }}
+          source: "basalto-build.tar.gz,deploy/"
+          target: ${{ env.APP_DIR }}
+          overwrite: true
+
+      - name: Deploy on VPS
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ env.VPS_PORT }}
+          script: |
+            set -e
+            cd ${{ env.APP_DIR }}
+            DOMAIN=${{ env.DOMAIN }} APP_DIR=${{ env.APP_DIR }} RELEASE=${{ github.sha }} bash deploy/deploy.sh

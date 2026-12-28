@@ -1,0 +1,27 @@
+[Unit]
+Description=Basalto Digital (basalto.digital)
+# Binds to the docker0 gateway (HOST in /etc/basalto.env), which only exists
+# once Docker is up. vx-nginx reaches it as host.docker.internal.
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=basalto
+WorkingDirectory=/opt/basalto/current
+EnvironmentFile=/etc/basalto.env
+ExecStart=/usr/bin/node /opt/basalto/current/server.mjs
+Restart=on-failure
+RestartSec=3
+StandardOutput=journal
+StandardError=journal
+
+# Everything is served from memory, so the service never writes to disk.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+MemoryMax=200M
+
+[Install]
+WantedBy=multi-user.target
