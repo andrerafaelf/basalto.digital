@@ -115,8 +115,9 @@ if ! sudo test -f "/etc/letsencrypt/live/$DOMAIN/fullchain.pem"; then
   done
   sudo rm -f /var/www/certbot/.well-known/acme-challenge/basalto-probe
   if [ -n "$UNREACHED" ]; then
-    echo "[deploy] FATAL: not reaching this server yet:$UNREACHED. Point the DNS A records here, then deploy again." >&2
-    exit 1
+    echo "[deploy] WARN: not reaching this server yet:$UNREACHED. Point the DNS A records here, then deploy again"
+    echo "[deploy] Deploy complete, site running on $SITE_HOST:$SITE_PORT but not public"
+    exit 0
   fi
   echo "[deploy] Issuing the $DOMAIN certificate..."
   sudo certbot certonly --webroot -w /var/www/certbot --cert-name "$DOMAIN" -d "$DOMAIN" -d "www.$DOMAIN" \
