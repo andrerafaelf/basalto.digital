@@ -1,5 +1,8 @@
+import { figures } from '#lib/figures.ts';
 import { inPlace } from '#lib/places.ts';
 import type { Content } from './types.ts';
+
+const { count, size, time } = figures('en-GB', ['second', 'seconds']);
 
 export const en: Content = {
 	nav: { skip: 'Skip to content', test: 'Test your site', talk: 'Talk to us', otherLanguage: 'Versão portuguesa' },
@@ -97,6 +100,18 @@ export const en: Content = {
 			fonts: ['The text takes a while to appear', 'The page waits for its typeface before it shows the words.'],
 			cache: ['Returning visitors download everything again', 'The phone could keep the files from the first visit.'],
 			slow: ['The page is slow to open on a phone', 'Google didn’t point to a specific cause.']
+		},
+		time: (ms) => `On a phone with a slow connection, the main content takes about ${time(ms)} to appear.`,
+		here: 'On this site: ',
+		facts: {
+			images: (n) => `about ${size(n)} too much`,
+			script: (n) => `about ${size(n)} of code it doesn’t use`,
+			blocking: (n) => `could appear about ${time(n)} sooner`,
+			server: (n) => `took ${time(n)} to answer`,
+			contrast: (n) => count(n, 'piece of text', 'pieces of text'),
+			tap: (n) => count(n, 'button or link', 'buttons or links'),
+			names: (n) => count(n, 'button, link or field', 'buttons, links or fields'),
+			photoText: (n) => count(n, 'photo', 'photos')
 		},
 		errors: {
 			unreachable: 'Google couldn’t open that address. Check it and try again.',

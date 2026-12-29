@@ -1,5 +1,5 @@
 import type { Place } from '#lib/places.ts';
-import type { Fix } from '#lib/psi.ts';
+import type { Fix, Measured } from '#lib/psi.ts';
 
 export type ServiceScene = 'site' | 'google' | 'social' | 'brand' | 'ads';
 export type TestError = 'unreachable' | 'timeout' | 'limit' | 'no-key';
@@ -50,6 +50,11 @@ export interface Content {
 		badAddress: string;
 		nothingUrgent: Explained;
 		fixes: Record<Fix, Explained>;
+		/** How long the main content takes to appear, in milliseconds. */
+		time: (ms: number) => string;
+		/** Goes before a figure measured on the tested site. */
+		here: string;
+		facts: Record<Measured, (amount: number) => string>;
 		errors: Record<TestError, string>;
 	};
 	price: { title: string; text: string };

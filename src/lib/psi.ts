@@ -1,7 +1,7 @@
 import { HTML_LANG, type Lang } from '#lib/routes.ts';
 
 export type PsiResult =
-	| { ok: true; score: number; fixes: Fix[] }
+	| { ok: true; score: number; wait?: number; fixes: Found[] }
 	| { ok: false; reason: 'unreachable' | 'timeout' | 'limit' | 'no-key' };
 
 /**
@@ -15,7 +15,7 @@ const PROBLEMS = {
 	script: { cost: 450, checks: ['unused-javascript', 'bootup-time', 'legacy-javascript-insight', 'duplicated-javascript-insight'] },
 	server: { cost: 400, checks: ['document-latency-insight', 'server-response-time'] },
 	title: { cost: 400, checks: ['document-title'] },
-	jumps: { cost: 350, checks: ['cls-culprits-insight', 'unsized-images'] },
+	jumps: { cost: 350, checks: ['cumulative-layout-shift'] },
 	outside: { cost: 300, checks: ['third-parties-insight'] },
 	zoom: { cost: 300, checks: ['meta-viewport'] },
 	tap: { cost: 250, checks: ['target-size'] },
@@ -29,14 +29,24 @@ const PROBLEMS = {
 } satisfies Record<string, { cost: number; checks: string[] }>;
 export type Fix = keyof typeof PROBLEMS;
 export const FIXES = Object.keys(PROBLEMS) as Fix[];
+/** A problem on the tested site, with the figure Google measured: bytes, milliseconds or how many. */
+export interface Found {
+	id: Fix;
+	amount?: number;
+}
+/** Problems that come with a figure. */
+export type Measured = 'images' | 'script' | 'blocking' | 'server' | 'contrast' | 'tap' | 'names' | 'photoText';
 
 interface Audit {
 	score: number | null;
 	metricSavings?: Record<string, number>;
+	numericValue?: number;
+	details?: { overallSavingsBytes?: number; items?: unknown[] };
 }
+type Audits = Record<string, Audit | undefined>;
 interface Report {
 	lighthouseResult?: {
-		audits: Record<string, Audit | undefined>;
+		audits: Audits;
 		categories: Record<string, { score: number | null }>;
 	};
 }
@@ -64,24 +74,42 @@ export function parseAddress(input: string): URL | null {
 	return new URL(url.pathname, url.origin);
 }
 
-/** Milliseconds a visitor would save. A layout that jumps is measured differently: 0.1 counts as one second. */
-function costOf(audit: Audit | undefined, usual: number): number {
+/** Milliseconds a visitor would save. A page that jumps is measured differently: 0.1 counts as one second. */
+function costOf(audits: Audits, check: string, usual: number): number {
+	const audit = audits[check];
 	if (!audit || (audit.score ?? 1) >= 0.9) return 0;
-	const { CLS = 0, ...times } = audit.metricSavings ?? {};
-	return audit.metricSavings ? Math.max(CLS * 10_000, 0, ...Object.values(times)) : usual;
+	if (check === 'cumulative-layout-shift') return audit.numericValue ? audit.numericValue * 10_000 : usual;
+	const saved = audit.metricSavings ? Math.max(0, ...Object.values(audit.metricSavings)) : usual;
+	// heavy photos cost data even when the page doesn't wait for them
+	return check === 'image-delivery-insight' ? Math.max(saved, (audit.numericValue ?? 0) / 4000) : saved;
+}
+
+/** Nothing when there is no figure, or it is too small to mention. */
+function amountOf(id: Fix, audits: Audits): number | undefined {
+	const over = (n: number | undefined, least: number) => (n && n >= least ? n : undefined);
+	const nodes = (checks: string[]) => over(checks.reduce((sum, c) => sum + (audits[c]?.score === 0 ? (audits[c].details?.items?.length ?? 0) : 0), 0), 1);
+	const server = audits['server-response-time'];
+	switch (id) {
+		case 'images': return over(audits['image-delivery-insight']?.numericValue, 10_240);
+		case 'script': return over(audits['unused-javascript']?.details?.overallSavingsBytes, 10_240);
+		case 'blocking': return over(Math.max(0, ...Object.values(audits['render-blocking-insight']?.metricSavings ?? {})), 100);
+		case 'server': return (server?.score ?? 1) < 0.9 ? over(server?.numericValue, 100) : undefined;
+		case 'contrast': case 'tap': case 'names': case 'photoText': return nodes(PROBLEMS[id].checks);
+	}
 }
 
 function read(report: Report): PsiResult {
 	const result = report.lighthouseResult;
 	const speed = result?.categories.performance?.score;
 	if (!result || typeof speed !== 'number') return { ok: false, reason: 'unreachable' };
-	const fixes = FIXES.map((id) => ({ id, cost: Math.max(0, ...PROBLEMS[id].checks.map((check) => costOf(result.audits[check], PROBLEMS[id].cost))) }))
+	const { audits } = result;
+	const fixes: Found[] = FIXES.map((id) => ({ id, cost: Math.max(0, ...PROBLEMS[id].checks.map((check) => costOf(audits, check, PROBLEMS[id].cost))) }))
 		.filter((f) => f.cost > 0)
 		.sort((a, b) => (a.cost === b.cost ? 0 : b.cost - a.cost))
-		.map((f) => f.id)
-		.slice(0, 3);
-	if (!fixes.length && speed < 0.9) fixes.push('slow');
-	return { ok: true, score: Math.round(speed * 100), fixes };
+		.slice(0, 3)
+		.map(({ id }) => ({ id, amount: amountOf(id, audits) }));
+	if (!fixes.length && speed < 0.9) fixes.push({ id: 'slow' });
+	return { ok: true, score: Math.round(speed * 100), wait: audits['largest-contentful-paint']?.numericValue, fixes };
 }
 
 /** Asks Google to test a site as a phone would see it. Rejects only when `signal` cancels it. */

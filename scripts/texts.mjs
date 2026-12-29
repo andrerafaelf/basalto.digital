@@ -47,7 +47,7 @@ const sections = [
 	] },
 	{ id: 'inicio', title: 'Página inicial', rows: [
 		...from('inicio.hero.lines', 'Título'), ...from('inicio.hero.lead', 'Por baixo do título'),
-		...from('inicio.hero.talk', 'Botão'), ...from('inicio.hero.test', 'Botão'),
+		...from('inicio.hero.talk', 'Botão'), ...from('inicio.hero.test', 'Botão'), ...from('inicio.hero.question', 'Campo'), ...from('inicio.hero.free', 'Botão'), ...from('inicio.hero.sent', 'Nota'),
 		...from('inicio.services.title', 'Título'), ...from('inicio.services.list'),
 		...from('inicio.found.title', 'Título'), ...from('inicio.found.lead'),
 		...from('inicio.found.before', 'Botão'), ...from('inicio.found.after', 'Botão'), ...from('inicio.found.rows'), ...from('inicio.found.note', 'Nota'),
@@ -56,7 +56,8 @@ const sections = [
 	] },
 	{ id: 'teste', title: 'Teste do site', lead: 'O que aparece antes, durante e depois do teste.', rows: [
 		...from('teste.test.title', 'Título'), ...from('teste.test.lead'), ...from('teste.test.label', 'Campo'), ...from('teste.test.placeholder', 'Exemplo no campo'),
-		...from('teste.test.button', 'Botão'), ...from('teste.test.sentToGoogle', 'Nota'), ...from('teste.test.example.fixes', 'Exemplo'), ...from('teste.test.example.note', 'Nota'),
+		...from('teste.test.button', 'Botão'), ...from('teste.test.sentToGoogle', 'Nota'), ...from('teste.test.example.fixes', 'Exemplo'), ...from('teste.test.example.says', 'Nota'), ...from('teste.test.waiting', 'Durante o teste'), ...from('teste.test.verdicts', 'Resultado'),
+		...pair('teste.test.time', pt.test.time(20_000), en.test.time(20_000), 'Resultado'), ...Object.keys(pt.test.facts).flatMap((k) => pair(`teste.test.facts.${k}`, pt.test.here + pt.test.facts[k](1_500_000), en.test.here + en.test.facts[k](1_500_000), 'Números do site')),
 		...from('teste.test.running', 'Durante o teste'), ...pair('teste.test.result', pt.test.result(pt.test.placeholder, 72), en.test.result(en.test.placeholder, 72), 'Resultado'),
 		...from('teste.test.nothingUrgent', 'Sem problemas'), ...from('teste.test.badAddress', 'Endereço errado'), ...from('teste.test.errors', 'Quando falha')
 	] },

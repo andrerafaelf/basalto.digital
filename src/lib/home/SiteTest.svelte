@@ -5,7 +5,7 @@
 	import { calm, rise } from '#lib/motion/scroll.ts';
 	import { clamp } from '#lib/motion/timing.ts';
 	import { content } from '#lib/content/index.ts';
-	import { PSI_KEY, parseAddress, testSite, type Fix } from '#lib/psi.ts';
+	import { PSI_KEY, parseAddress, testSite, type Found } from '#lib/psi.ts';
 	import type { Lang } from '#lib/routes.ts';
 	import { whatsappLink } from '#lib/site.ts';
 
@@ -21,7 +21,7 @@
 	let message = $state('');
 	let wrong = $state(false);
 	let failed = $state(false);
-	let result = $state<{ score: number; fixes: Fix[] } | null>(null);
+	let result = $state<{ score: number; wait?: number; fixes: Found[] } | null>(null);
 	/** What the ring shows; it counts up to the score. */
 	let shown = $state(EXAMPLE);
 	let counting = 0;
@@ -36,12 +36,14 @@
 	const heading = $derived(stage === 'running' ? t.testingAddress(tested) : stage === 'done' && result ? t.done(tested) : t.example.title);
 	let current: AbortController | undefined;
 
-	const fixes = $derived(result ? (result.fixes.length ? result.fixes.map((f) => t.fixes[f]) : [t.nothingUrgent]) : t.example.fixes);
+	const factOf = ({ id, amount }: Found) => (amount && id in t.facts ? t.here + t.facts[id as keyof typeof t.facts](amount) : '');
+	const fixes = $derived<string[][]>(result ? (result.fixes.length ? result.fixes.map((f) => [...t.fixes[f.id], factOf(f)]) : [t.nothingUrgent]) : t.example.fixes);
+	const slowness = $derived(stage === 'done' && result?.wait ? t.time(result.wait) : '');
 	const whatsapp = $derived(whatsappLink(lang, chosen.place));
 	/** Slow, average or fast, as Google divides it. */
 	const band = $derived(((score) => (score >= 90 ? 2 : score >= 50 ? 1 : 0))(result?.score ?? EXAMPLE));
 	const says = $derived(stage === 'running' ? t.waiting : result ? t.verdicts[band] : t.example.says);
-	const listTitle = $derived(result && band === 2 && !result.fixes.includes('hidden') ? t.polish : t.fixFirst);
+	const listTitle = $derived(result && band === 2 && !result.fixes.some((f) => f.id === 'hidden') ? t.polish : t.fixFirst);
 	const talk = $derived(result && whatsappLink(lang, chosen.place, undefined, t.askAbout(tested, result.score)));
 
 	function enter(next: typeof stage) {
@@ -135,7 +137,7 @@
 		if (!answer || mine !== current) return;
 		if (answer.ok) {
 			result = answer;
-			message = t.result(tested, answer.score);
+			message = [t.result(tested, answer.score), answer.wait ? t.time(answer.wait) : ''].join(' ').trim();
 			enter('done');
 			countTo(answer.score);
 		} else {
@@ -181,6 +183,7 @@
 			</div>
 			<div class="says">
 				<p class="verdict">{says[0]}</p>
+				{#if slowness}<p class="time">{slowness}</p>{/if}
 				<p class="means">{says[1]}</p>
 				<div class="scale">
 					<p>{t.scale}</p>
@@ -190,7 +193,7 @@
 			</div>
 			<p class="todo" hidden={result?.fixes.length === 0}>{listTitle}</p>
 			<ul>
-				{#each fixes as [problem, meaning] (problem)}<li><b>{problem}</b><span>{meaning}</span></li>{/each}
+				{#each fixes as [problem, meaning, fact] (problem)}<li><b>{problem}</b><span>{meaning}</span>{#if fact}<span class="fact">{fact}</span>{/if}</li>{/each}
 			</ul>
 			{#if stage === 'done'}
 				<div class="next">
@@ -224,6 +227,7 @@
 	@container (min-width: 34rem) { .sum { grid-template-columns: minmax(0, 260px) minmax(0, 1fr); } }
 	.says { min-height: 13.5rem; }
 	.verdict { font-weight: 800; font-stretch: var(--wide); font-size: clamp(1.5rem, 2.2vw, 2rem); line-height: 1.12; letter-spacing: -0.03em; text-wrap: balance; }
+	.time { margin-top: 12px; font-weight: 600; font-size: 1.125rem; text-wrap: pretty; }
 	.means { margin-top: 10px; font-size: 1.125rem; text-wrap: pretty; }
 	.scale { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 6px; margin-top: 24px; color: var(--color-on-ink-2); font-size: 0.875rem; line-height: 1.3; }
 	.scale p { grid-column: 1 / -1; }
@@ -261,6 +265,7 @@
 	li b, li span { display: block; }
 	li b { font-weight: 600; font-size: 1.125rem; line-height: 1.35; }
 	li span { margin-top: 4px; color: var(--color-on-ink-2); }
+	li .fact { color: var(--color-paper); font-weight: 600; }
 	@media (scripting: none) { form { display: none; } }
 	@media (max-width: 60rem) { .container { grid-template-columns: minmax(0, 1fr); gap: var(--space-xl); } }
 	@media (max-width: 47.5rem) { .field { flex-direction: column; } .score { width: min(64%, 220px); } strong { font-size: 4.25rem; } [data-stage='running'] strong { font-size: 3rem; } .stage { min-height: 2.4em; margin-bottom: 12px; } }

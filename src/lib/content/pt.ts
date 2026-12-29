@@ -1,5 +1,8 @@
+import { figures } from '#lib/figures.ts';
 import { inPlace } from '#lib/places.ts';
 import type { Content } from './types.ts';
+
+const { count, size, time } = figures('pt-PT', ['segundo', 'segundos']);
 
 export const pt: Content = {
 	nav: { skip: 'Saltar para o conteúdo', test: 'Testar o site', talk: 'Falar connosco', otherLanguage: 'English version' },
@@ -97,6 +100,18 @@ export const pt: Content = {
 			fonts: ['O texto demora a aparecer', 'A página espera pelo tipo de letra antes de mostrar as palavras.'],
 			cache: ['Quem volta descarrega tudo outra vez', 'O telemóvel podia guardar os ficheiros da primeira visita.'],
 			slow: ['A página demora a abrir num telemóvel', 'O Google não apontou uma causa concreta.']
+		},
+		time: (ms) => `Num telemóvel com rede lenta, o conteúdo principal demora cerca de ${time(ms)} a aparecer.`,
+		here: 'Neste site: ',
+		facts: {
+			images: (n) => `cerca de ${size(n)} a mais`,
+			script: (n) => `cerca de ${size(n)} de código que não usa`,
+			blocking: (n) => `podia aparecer cerca de ${time(n)} mais cedo`,
+			server: (n) => `demorou ${time(n)} a responder`,
+			contrast: (n) => count(n, 'texto', 'textos'),
+			tap: (n) => count(n, 'botão ou link', 'botões ou links'),
+			names: (n) => count(n, 'botão, link ou campo', 'botões, links ou campos'),
+			photoText: (n) => count(n, 'fotografia', 'fotografias')
 		},
 		errors: {
 			unreachable: 'O Google não conseguiu abrir esse endereço. Confirme-o e tente de novo.',
