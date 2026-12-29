@@ -47,9 +47,14 @@ export const pt: Content = {
 		button: 'Testar',
 		sentToGoogle: 'O endereço é enviado ao Google para fazer o teste.',
 		example: {
+			title: 'Exemplo',
 			fixes: ['As fotografias são maiores do que o ecrã', 'Não se consegue tocar no telefone', 'O Google não sabe o nome da página'],
 			note: 'Exemplo inventado: 41 em 100 em velocidade.'
 		},
+		fixFirst: 'A corrigir primeiro',
+		testing: 'A testar…',
+		testingAddress: (address) => `A testar ${address}`,
+		done: (address, score) => `Pronto: ${address} ${score >= 90 ? 'é rápido' : score >= 50 ? 'podia ser mais rápido' : 'é lento'}`,
 		running: 'O Google está a abrir o site. Pode demorar meio minuto.',
 		result: (address, score) => `${address}: ${score} em 100 em velocidade no telemóvel.`,
 		badAddress: 'Escreva um endereço, por exemplo oseunegocio.pt.',

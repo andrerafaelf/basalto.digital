@@ -47,9 +47,14 @@ export const en: Content = {
 		button: 'Test',
 		sentToGoogle: 'The address is sent to Google to run the test.',
 		example: {
+			title: 'Example',
 			fixes: ['Photos are bigger than the screen', 'The phone number can’t be tapped', 'Google can’t tell what the page is called'],
 			note: 'Invented example: 41 out of 100 for speed.'
 		},
+		fixFirst: 'Fix first',
+		testing: 'Testing…',
+		testingAddress: (address) => `Testing ${address}`,
+		done: (address, score) => `Done: ${address} ${score >= 90 ? 'is fast' : score >= 50 ? 'could be faster' : 'is slow'}`,
 		running: 'Google is opening the site. It can take half a minute.',
 		result: (address, score) => `${address}: ${score} out of 100 for speed on a phone.`,
 		badAddress: 'Enter an address, for example yourbusiness.com.',

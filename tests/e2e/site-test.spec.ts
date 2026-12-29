@@ -19,7 +19,7 @@ test('shows the score, the fixes and the address', async ({ page }) => {
 	await expect(page.locator('.score strong')).toHaveText('72');
 	await expect(page.locator('#testar li')).toHaveText(['As fotografias são demasiado pesadas']);
 	await expect(page.locator('#testar li img')).toHaveCount(0);
-	await expect(page.locator('#testar')).not.toContainText('inventado');
+	await expect(page.locator('#testar .example')).toBeHidden();
 });
 
 test('nothing wrong is said in words', async ({ page }) => {
@@ -85,4 +85,67 @@ test('an address sent before the page has finished loading is not lost', async (
 	await expect(page.locator('#testar form button')).toBeEnabled();
 	await expect(page.locator('#address')).toHaveValue('x.pt');
 	expect(new URL(page.url()).search).toBe('');
+});
+
+test('every stage looks different: example, testing, result', async ({ page }) => {
+	let answer: () => void = () => {};
+	const wait = new Promise<void>((r) => (answer = r));
+	await page.route(GOOGLE, async (r) => { await wait; await r.fulfill({ json: report(0.93) }); });
+	await page.goto('/');
+	const stage = page.locator('#testar .stage'), button = page.locator('#testar button'), number = page.locator('.score strong');
+	await expect(stage).toHaveText('Exemplo');
+	await expect(button).toHaveText('Testar');
+	await ask(page, 'https://x.pt/');
+	await expect(stage).toHaveText('A testar x.pt');
+	await expect(button).toHaveText('A testar…');
+	await expect(number).toHaveText(/^[1-9]\d* s$/);
+	await expect(page.locator('#testar ul')).toBeHidden();
+	await expect(page.locator('.example')).toBeHidden();
+	answer();
+	await expect(stage).toHaveText('Pronto: x.pt é rápido');
+	await expect(number).toHaveText('93');
+	await expect(button).toHaveText('Testar');
+	await expect(page.locator('#testar ul')).toBeVisible();
+	await page.waitForTimeout(1500);
+	await expect(number).toHaveText('93');
+});
+test('pressing twice does not start the same test again', async ({ page }) => {
+	let asked = 0, answer: () => void = () => {};
+	const wait = new Promise<void>((r) => (answer = r));
+	await page.route(GOOGLE, async (r) => { asked++; await wait; await r.fulfill({ json: report(0.4) }).catch(() => {}); });
+	await page.goto('/en/');
+	await ask(page, 'x.pt');
+	await page.locator('#testar button').click();
+	await page.waitForTimeout(300);
+	expect(asked).toBe(1);
+	answer();
+	await expect(page.locator('#testar .stage')).toHaveText('Done: x.pt is slow');
+	expect(asked).toBe(1);
+});
+test('on a phone the ring comes into view, and an error brings the message back', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 664 });
+	let code = 200;
+	await page.route(GOOGLE, async (r) => { await new Promise((d) => setTimeout(d, 1500)); await r.fulfill({ status: code, json: report(0.7) }); });
+	await page.goto('/');
+	await ask(page, 'x.pt');
+	await expect(page.locator('#testar .stage')).toBeInViewport({ ratio: 1 });
+	await expect(page.locator('#testar .score')).toBeInViewport({ ratio: 1 });
+	await expect(page.locator('#testar .stage')).toHaveText('Pronto: x.pt podia ser mais rápido');
+	code = 500;
+	await ask(page, 'x.pt');
+	await expect(page.locator('#testar .stage')).toHaveText('Exemplo');
+	await expect(page.locator('#testar [role=status]')).toBeInViewport({ ratio: 1 });
+	await expect(page.locator('#testar form a')).toBeInViewport({ ratio: 1 });
+	await expect(page.locator('#testar button')).toHaveText('Testar');
+});
+test('the page does not jump when a test starts', async ({ page }) => {
+	await page.route(GOOGLE, async (r) => { await new Promise((d) => setTimeout(d, 900)); await r.fulfill({ json: report(0.7) }); });
+	await page.goto('/');
+	const tall = () => page.locator('#testar').evaluate((e) => (e as HTMLElement).offsetHeight);
+	const before = await tall();
+	await ask(page, 'x.pt');
+	await expect(page.locator('#testar .stage')).toHaveText('A testar x.pt');
+	expect(Math.abs((await tall()) - before)).toBeLessThan(5);
+	await expect(page.locator('#testar .stage')).toContainText('Pronto');
+	expect(Math.abs((await tall()) - before)).toBeLessThan(5);
 });

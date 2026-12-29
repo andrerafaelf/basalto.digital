@@ -25,7 +25,11 @@ export interface Content {
 		placeholder: string;
 		button: string;
 		sentToGoogle: string;
-		example: { fixes: string[]; note: string };
+		example: { title: string; fixes: string[]; note: string };
+		fixFirst: string;
+		testing: string;
+		testingAddress: (address: string) => string;
+		done: (address: string, score: number) => string;
 		running: string;
 		result: (address: string, score: number) => string;
 		badAddress: string;
