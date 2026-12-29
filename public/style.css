@@ -2,7 +2,7 @@
 :root { color-scheme: light; --paper: #f4f5f6; --ink: #0b0e0f; --grey: #4f5355; --hot: #ff5200; }
 *, ::before, ::after { box-sizing: border-box; margin: 0; }
 html { background: var(--paper); color: var(--ink); font: 400 1rem/1.45 "Archivo", system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
-body { position: relative; display: flex; flex-direction: column; justify-content: space-between; min-height: 100svh; padding: clamp(16px, 2.6vw, 40px) clamp(20px, 3.6vw, 56px); overflow-x: clip; }
+.top { position: relative; display: flex; flex-direction: column; justify-content: space-between; min-height: 100svh; padding: clamp(16px, 2.6vw, 40px) clamp(20px, 3.6vw, 56px); overflow-x: clip; }
 canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; }
 .spark { position: absolute; left: 0; top: 0; width: 100px; height: 100px; margin: -50px 0 0 -50px; border-radius: 50%; background: var(--hot); transform: scale(0); pointer-events: none; }
 header, main { position: relative; pointer-events: none; }
@@ -19,11 +19,46 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: e
 h1 { max-width: 9ch; font-weight: 800; font-stretch: 112%; font-size: clamp(2.5rem, 6.2vw, 6.25rem); line-height: 1; letter-spacing: -0.05em; }
 .side { max-width: 21rem; }
 .side p { font-size: clamp(1rem, 1.3vw, 1.125rem); }
-button { min-height: 48px; margin-top: 18px; padding: 0 26px; border: 0; border-radius: 99px; background: var(--ink); color: var(--paper); font: 600 1rem/1 "Archivo", system-ui, sans-serif; cursor: pointer; transition: background 0.2s, color 0.2s; }
-button:hover { background: var(--hot); color: var(--ink); }
-/* the button moves the sand, so it only shows when there is sand */
-html:not(.sand) button { visibility: hidden; }
+.talk { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.talk a { display: grid; place-content: center; min-height: 48px; padding: 0 26px; border: 2px solid var(--ink); border-radius: 99px; color: var(--ink); font-weight: 600; line-height: 1; transition: background 0.2s, border-color 0.2s, color 0.2s; }
+.talk a:first-child { background: var(--ink); color: var(--paper); }
+.talk a:hover { border-color: var(--hot); background: var(--hot); color: var(--ink); text-decoration: none; }
+.more { display: flex; flex-wrap: wrap; gap: 0 22px; margin-top: 6px; }
+.more > * { display: inline-flex; align-items: center; color: var(--grey); text-decoration: underline; text-underline-offset: 0.3em; }
+.blow { min-height: 44px; padding: 0; border: 0; background: none; color: var(--grey); font: 400 1rem/1 "Archivo", system-ui, sans-serif; text-decoration: underline; text-underline-offset: 0.3em; cursor: pointer; }
+.to-test { min-height: 44px; line-height: 1; }
+.blow:hover { color: var(--ink); text-decoration: underline var(--hot) 3px; }
+/* each only shows when what it does is ready */
+html:not(.sand) .blow, html:not(.checker) .to-test { visibility: hidden; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 @media (max-width: 47.5rem) { main { grid-template-columns: minmax(0, 1fr); gap: 14px; } .side { max-width: 26rem; } }
-@media (max-height: 30rem) and (orientation: landscape) { h1 { font-size: 2.25rem; max-width: none; } .side { max-width: 18rem; } button { margin-top: 10px; } }
+@media (max-width: 47.5rem) and (max-height: 40rem) { h1 { max-width: none; font-size: 2rem; text-wrap: balance; } .talk { margin-top: 12px; } .more { margin-top: 0; } }
+@media (max-height: 30rem) and (orientation: landscape) { main { grid-template-columns: minmax(0, 1fr) auto; gap: 24px; } h1 { font-size: clamp(1.75rem, 4.2vw, 2.25rem); max-width: none; } .side { max-width: 18rem; } .talk { margin-top: 10px; } .more { margin-top: 0; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* ── the site test (checker.js) ── */
+html:not(.checker) #testar { display: none; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+[hidden] { display: none !important; }
+#testar { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 64px; align-items: start; padding: clamp(72px, 9vw, 120px) clamp(20px, 3.6vw, 56px); background: var(--ink); color: var(--paper); --soft: #babec1; --rule: #35393a; }
+#testar :focus-visible { outline-color: var(--hot); }
+h2 { font-weight: 800; font-stretch: 112%; font-size: clamp(2.25rem, 4.4vw, 4.5rem); line-height: 1; letter-spacing: -0.045em; }
+.lead { max-width: 30em; margin: 24px 0 40px; color: var(--soft); font-size: clamp(1.125rem, 1.5vw, 1.375rem); }
+label { display: block; margin-bottom: 8px; font-weight: 600; }
+.field { display: flex; gap: 8px; }
+input { flex: 1; min-width: 0; min-height: 52px; padding: 12px 24px; border: 1px solid var(--soft); border-radius: 99px; background: var(--ink); color: var(--paper); font: inherit; }
+input::placeholder { color: var(--soft); opacity: 1; }
+input[aria-invalid='true'] { border-color: var(--hot); }
+.pill { display: inline-grid; place-content: center; min-height: 52px; padding: 0 28px; border: 0; border-radius: 99px; background: var(--paper); color: var(--ink); font: 600 1rem/1 "Archivo", system-ui, sans-serif; cursor: pointer; }
+.pill:hover { background: var(--hot); color: var(--ink); text-decoration: none; }
+.note { margin-top: 16px; color: var(--soft); font-size: 0.875rem; }
+[role='status'] { min-height: 3em; margin-top: 12px; }
+.score { position: relative; width: min(100%, 420px); }
+svg { display: block; width: 100%; height: auto; transform: rotate(-90deg); }
+circle { fill: none; stroke: var(--rule); stroke-width: 5; }
+.arc { stroke: var(--hot); stroke-width: 9; stroke-linecap: round; }
+strong { position: absolute; inset: 0; display: grid; place-content: center; font-weight: 800; font-stretch: 112%; font-size: clamp(5rem, 11vw, 9.5rem); line-height: 1; letter-spacing: -0.06em; font-variant-numeric: tabular-nums; }
+ul { margin-top: 40px; padding: 0; list-style: none; }
+li { padding-block: 16px; border-bottom: 1px solid var(--rule); font-size: clamp(1.125rem, 1.5vw, 1.375rem); line-height: 1.35; overflow-wrap: anywhere; }
+@media (max-width: 60rem) { #testar { grid-template-columns: minmax(0, 1fr); gap: 40px; } }
+@media (max-width: 47.5rem) { .field { flex-direction: column; } .score { width: min(72%, 260px); } strong { font-size: 4.5rem; } }

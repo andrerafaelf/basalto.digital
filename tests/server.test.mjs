@@ -41,12 +41,24 @@ test('serves both languages', async () => {
 test('every file the pages point to exists', async () => {
 	for (const page of ['index.html', 'en/index.html', '404.html']) {
 		const html = readFileSync(new URL(`../public/${page}`, import.meta.url), 'utf8');
-		const links = [...html.matchAll(/(?:href|src|content)="(?:https:\/\/basalto\.digital)?(\/[^"]*)"/g)].map((m) => m[1]);
+		const links = [...html.matchAll(/(?:href|src|content)="(?:https:\/\/basalto\.digital)?(\/[^"?]*)(?:\?[^"]*)?"/g)].map((m) => m[1]);
 		assert.ok(links.length);
 		for (const link of links) assert.equal((await fetch(base + link)).status, 200, `${page}: ${link}`);
 	}
 	assert.equal((await fetch(base + '/madeira.bin')).status, 200);
 });
+
+test('WhatsApp and email are one tap away in both languages', async () => {
+	for (const [path, hello] of [['/', 'Olá, tenho um negócio na Madeira.'], ['/en/', 'Hi, I have a business in Madeira.']]) {
+		const html = await (await fetch(base + path)).text();
+		const links = [...html.matchAll(/href="((?:https:\/\/wa\.me|mailto:)[^"]+)"/g)].map((m) => new URL(m[1].replaceAll('&amp;', '&')));
+		assert.deepEqual(links.map((l) => l.pathname), ['/351926652761', 'ola@basalto.digital', '/351926652761'], path);
+		assert.equal(links[0].searchParams.get('text'), hello);
+		assert.equal(links[1].searchParams.get('body'), hello);
+	}
+});
+
+test('no key is kept in the repo', () => assert.match(readFileSync(new URL('../public/key.js', import.meta.url), 'utf8'), /KEY = '';/));
 
 test('nothing outside public/ can be read', async () => {
 	for (const path of ['/server.mjs', '/package.json', '/../server.mjs', '/%2e%2e/server.mjs', '/..%2fserver.mjs', '/en/../../server.mjs', '//etc/passwd', '/404.html']) assert.equal(await raw(path), 404, path);
@@ -75,6 +87,7 @@ test('compresses, and answers 304 when nothing changed', async () => {
 test('health check and security headers', async () => {
 	const res = await fetch(base + '/healthz');
 	assert.equal(await res.text(), 'ok\n');
+	assert.match(res.headers.get('content-security-policy'), /connect-src 'self' https:\/\/www\.googleapis\.com;/);
 	assert.match(res.headers.get('content-security-policy'), /frame-ancestors 'none'/);
 });
 

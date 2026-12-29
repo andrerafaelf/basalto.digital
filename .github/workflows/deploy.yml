@@ -41,6 +41,12 @@ jobs:
       - name: Check deploy script
         run: bash -n deploy/deploy.sh
 
+      # Public by nature: Google only accepts it from this domain.
+      - name: Add the Google key for the site test
+        env:
+          KEY: ${{ vars.VITE_PSI_KEY }}
+        run: printf "export const KEY = '%s';\n" "$KEY" > public/key.js
+
       # No dependencies and no build step: these files are the whole site.
       - name: Package
         run: tar -czf basalto-build.tar.gz server.mjs package.json public

@@ -2,6 +2,8 @@
 
 The "coming soon" page of Basalto Digital, in Portuguese (`/`) and English (`/en/`). Black sand forms Madeira, then writes the word "breve" or "soon", with one orange grain as the full stop.
 
+Below it, "O meu site está bom?" (`public/checker.js`) asks Google PageSpeed to test an address. Its key comes from the repo variable `VITE_PSI_KEY` at deploy time; without one the section stays hidden.
+
 No dependencies and no build step: `public/` is the site, `server.mjs` serves it from memory.
 
 ```sh

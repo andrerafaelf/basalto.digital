@@ -2,7 +2,7 @@
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const canvas = document.querySelector('canvas');
 const spark = document.querySelector('.spark');
-const button = document.querySelector('button');
+const button = document.querySelector('.blow');
 const WORD = document.body.dataset.word;
 const TRAIL = 10, DEPTH = 2600;
 const FLY = 1900, HOLD = 900;
@@ -72,7 +72,16 @@ function word(n, text) {
 }
 
 // ─── Where each shape sits on screen ─────────────────────────────────────────
-let W = 0, H = 0;
+let W = 0, H = 0, room;
+/** The space between the header and the texts; beside them on a phone held sideways. */
+function measure() {
+	const box = (s) => document.querySelector(s).getBoundingClientRect();
+	const top = box('header').bottom - box('.top').top;
+	const below = box(low() ? 'h1' : 'main').top - box('.top').top;
+	const right = low() ? box('.side').left - 16 : W;
+	const left = low() ? box('h1').left : 0;
+	room = { left, top, width: right - left, height: Math.max(60, below - top) };
+}
 const phone = () => W < 760;
 const low = () => H <= 480 && W > H;
 const lying = (yaw, pitch) => {
@@ -82,8 +91,11 @@ const lying = (yaw, pitch) => {
 const FLAT = [1, 0, 0, 0, 1, 0, 0, 0, 1];
 function frame(shape) {
 	if (shape === 'beach') return { m: FLAT, o: [0, 0, Math.max(W, H)] };
-	if (shape === 'island') return { m: lying(-0.08, 0.92), o: low() ? [0, H * 0.12, W * 0.5] : phone() ? [-W * 0.01, H * 0.13, W * 0.96] : [0, H * 0.12, Math.min(W * 0.8, H * 1.5)] };
-	return { m: FLAT, o: low() ? [0, H * 0.12, W * 0.5] : phone() ? [0, H * 0.13, W * 1.02] : [0, H * 0.13, Math.min(W * 0.92, H * 1.6)] };
+	const m = shape === 'island' ? lying(-0.08, 0.92) : FLAT;
+	if (!phone() && !low()) return { m, o: shape === 'island' ? [0, H * 0.12, Math.min(W * 0.8, H * 1.5)] : [0, H * 0.13, Math.min(W * 0.92, H * 1.6)] };
+	// small screens: whatever room the texts leave
+	const { left, top, width, height } = room, tall = shape === 'island' ? 0.46 : 0.32;
+	return { m, o: [left + width / 2 - W / 2, H / 2 - top - height / 2, Math.min(width * (shape === 'island' ? 0.96 : 1.02), height / tall)] };
 }
 function project({ m, o }, p) {
 	const [x, y, z] = [0, 1, 2].map((r) => (m[r] * p[0] + m[r + 3] * p[1] + m[r + 6] * p[2]) * o[2]);
@@ -169,6 +181,7 @@ async function start() {
 		const density = Math.min(devicePixelRatio || 1, 2);
 		W = canvas.clientWidth;
 		H = canvas.clientHeight;
+		measure();
 		canvas.width = Math.round(W * density);
 		canvas.height = Math.round(H * density);
 		gl.viewport(0, 0, canvas.width, canvas.height);
