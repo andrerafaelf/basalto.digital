@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="%lang%">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="theme-color" content="#f4f5f6" />
+		<link rel="icon" href="/icon.svg" type="image/svg+xml" />
+		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+		<script>
+			// The plain page, everything readable, if this browser is too old or the site's scripts don't arrive.
+			(function (c) {
+				function plain() { if (!c.contains('started')) c.add('flat'); }
+				if (!matchMedia('(scripting: enabled)').matches) c.add('flat');
+				addEventListener('unhandledrejection', plain);
+				setTimeout(plain, 8000);
+				// a place chosen before the scripts arrive is kept for them (lib/chosen.svelte.ts)
+				addEventListener('change', function (e) {
+					if (e.target.id === 'place') try { sessionStorage.setItem('place', e.target.value); } catch (_) {}
+				});
+			})(document.documentElement.classList);
+		</script>
+		%sveltekit.head%
+	</head>
+	<body data-sveltekit-preload-data="hover">
+		<div class="page">%sveltekit.body%</div>
+	</body>
+</html>

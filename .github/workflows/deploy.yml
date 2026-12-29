@@ -34,16 +34,36 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - run: npm ci
+
+      - name: Types
+        run: npm run check
 
       - name: Test
         run: npm test
 
+      # Google PageSpeed key: public by nature, Google only accepts it from this domain.
+      - name: Build
+        run: npm run build
+        env:
+          VITE_PSI_KEY: ${{ vars.VITE_PSI_KEY }}
+
+      - name: Test the server
+        run: npm run test:server
+
+      # Stops the deploy while a contact or legal detail is missing.
+      - name: Check it can be published
+        run: npm run check:launch
+        env:
+          VITE_PSI_KEY: ${{ vars.VITE_PSI_KEY }}
+
       - name: Check deploy script
         run: bash -n deploy/deploy.sh
 
-      # No dependencies and no build step: these files are the whole site.
       - name: Package
-        run: tar -czf basalto-build.tar.gz server.mjs package.json public
+        run: tar -czf basalto-build.tar.gz server.mjs package.json build
 
       - name: Upload build artifact
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'

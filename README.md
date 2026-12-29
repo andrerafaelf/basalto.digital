@@ -1,19 +1,23 @@
 # basalto.digital
 
-The "coming soon" page of Basalto Digital, in Portuguese (`/`) and English (`/en/`). Black sand forms Madeira, then writes the word "breve" or "soon", with one orange grain as the full stop.
-
-No dependencies and no build step: `public/` is the site, `server.mjs` serves it from memory.
+The site of Basalto Digital, in Portuguese (`/`) and English (`/en/`). SvelteKit writes it out as plain files in `build/`, and `server.mjs`, which has no dependencies, serves them from memory.
 
 ```sh
-npm start    # http://127.0.0.1:4300
-npm test
+npm run dev
+npm test                # unit tests
+npm run e2e             # in Edge, Firefox and WebKit
+npm run build && npm run test:server
+npm run check:launch    # names anything still missing before it can be published
+npm start               # http://127.0.0.1:4300
 ```
+
+Contact and legal details are in `src/lib/site.ts`. The Google PageSpeed key goes in `.env` locally and in the repo variable `VITE_PSI_KEY` for deploys.
 
 ## Hosting
 
 The site runs on the VPS shared with Vexara, Treble Quest, the portfolio, K'ART and Bisca. Vexara's nginx container (`vx-nginx`) owns ports 80 and 443 and proxies to the `basalto` systemd unit on the docker0 gateway, `172.17.0.1:8791`. The server block lives in the **vexara** repo, in `deploy/nginx/basalto.conf.template`.
 
-Every push to `main` runs [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml), which tests and packages the site, then runs [`deploy/deploy.sh`](deploy/deploy.sh) on the VPS. The script puts the build in `/opt/basalto/releases/<sha>`, repoints `current` and restarts the service. It only touches what is named basalto.
+Every push to `main` runs [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml), which tests, builds and packages the site, then runs [`deploy/deploy.sh`](deploy/deploy.sh) on the VPS. The script puts the build in `/opt/basalto/releases/<sha>`, repoints `current` and restarts the service. It only touches what is named basalto.
 
 First-time order:
 
@@ -34,4 +38,4 @@ sudo systemctl restart basalto
 
 ## Credits
 
-Typeface: [Archivo](https://github.com/Omnibus-Type/Archivo), SIL Open Font License 1.1. Terrain: [Terrain Tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
+Photo: [Nmnogueira](https://commons.wikimedia.org/wiki/File:BasaltColumns_PortoSanto.JPG), CC BY-SA 3.0. Typeface: [Archivo](https://github.com/Omnibus-Type/Archivo), SIL Open Font License 1.1. Terrain: [Terrain Tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).

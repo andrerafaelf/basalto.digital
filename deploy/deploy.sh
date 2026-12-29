@@ -59,8 +59,8 @@ tar -xzf "$ARTIFACT" -C "$RELEASE_DIR"
 # The service runs as $SERVICE_USER, not the deploy user
 chmod -R a+rX "$RELEASE_DIR"
 
-if [ ! -f "$RELEASE_DIR/server.mjs" ] || [ ! -f "$RELEASE_DIR/public/index.html" ]; then
-  echo "[deploy] FATAL: server.mjs or public/index.html missing from build artifact" >&2
+if [ ! -f "$RELEASE_DIR/server.mjs" ] || [ ! -f "$RELEASE_DIR/build/index.html" ]; then
+  echo "[deploy] FATAL: server.mjs or build/index.html missing from build artifact" >&2
   exit 1
 fi
 

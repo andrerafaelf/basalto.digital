@@ -1,3 +1,4 @@
+// @ts-nocheck
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
@@ -30,7 +31,7 @@ const raw = (path) =>
 	});
 
 test('serves both languages', async () => {
-	for (const [path, lang, words] of [['/', 'pt', 'Está a ganhar forma'], ['/en/', 'en', 'It’s taking shape']]) {
+	for (const [path, lang, words] of [['/', 'pt-PT', 'O que fazemos'], ['/en/', 'en', 'What we do']]) {
 		const res = await fetch(base + path), html = await res.text();
 		assert.equal(res.status, 200);
 		assert.match(res.headers.get('content-type'), /text\/html/);
@@ -39,17 +40,17 @@ test('serves both languages', async () => {
 });
 
 test('every file the pages point to exists', async () => {
-	for (const page of ['index.html', 'en/index.html', '404.html']) {
-		const html = readFileSync(new URL(`../public/${page}`, import.meta.url), 'utf8');
-		const links = [...html.matchAll(/(?:href|src|content)="(?:https:\/\/basalto\.digital)?(\/[^"]*)"/g)].map((m) => m[1]);
+	for (const page of ['index.html', 'en/index.html', 'sites/index.html', 'en/google/index.html', 'privacidade/index.html', '404.html']) {
+		const html = readFileSync(new URL(`../build/${page}`, import.meta.url), 'utf8');
+		const links = [...html.matchAll(/(?:href|src|content)="(?:https:\/\/basalto\.digital)?(\/[^"#]*)(?:#[^"]*)?"/g)].map((m) => m[1]);
 		assert.ok(links.length);
 		for (const link of links) assert.equal((await fetch(base + link)).status, 200, `${page}: ${link}`);
 	}
-	assert.equal((await fetch(base + '/madeira.bin')).status, 200);
+	assert.equal((await fetch(base + '/sand/relevo.bin')).status, 200);
 });
 
-test('nothing outside public/ can be read', async () => {
-	for (const path of ['/server.mjs', '/package.json', '/../server.mjs', '/%2e%2e/server.mjs', '/..%2fserver.mjs', '/en/../../server.mjs', '//etc/passwd', '/404.html']) assert.equal(await raw(path), 404, path);
+test('nothing outside build/ can be read', async () => {
+	for (const path of ['/server.mjs', '/package.json', '/../server.mjs', '/%2e%2e/server.mjs', '/..%2fserver.mjs', '/en/../../server.mjs', '//etc/passwd', '/404', '/_app', '/sites/../server.mjs']) assert.equal(await raw(path), 404, path);
 });
 
 test('unknown pages get the not-found page', async () => {
@@ -66,16 +67,41 @@ test('only reads', async () => {
 });
 
 test('compresses, and answers 304 when nothing changed', async () => {
-	const res = await fetch(base + '/sand.js', { headers: { 'accept-encoding': 'gzip' } });
+	const script = /\/_app\/immutable\/[^"]+\.js/.exec(await (await fetch(base)).text())[0];
+	const res = await fetch(base + script, { headers: { 'accept-encoding': 'gzip' } });
 	assert.equal(res.headers.get('content-encoding'), 'gzip');
-	assert.ok((await res.text()).includes('drawArrays'));
-	assert.equal((await fetch(base + '/sand.js', { headers: { 'if-none-match': res.headers.get('etag') } })).status, 304);
+	assert.equal((await fetch(base + script, { headers: { 'if-none-match': res.headers.get('etag') } })).status, 304);
 });
 
 test('health check and security headers', async () => {
 	const res = await fetch(base + '/healthz');
 	assert.equal(await res.text(), 'ok\n');
 	assert.match(res.headers.get('content-security-policy'), /frame-ancestors 'none'/);
+	assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+});
+
+test('an address without its last slash leads to the page, and keeps what follows', async () => {
+	for (const [from, to] of [['/en', '/en/'], ['/sites', '/sites/'], ['/en/websites?utm=x', '/en/websites/?utm=x']]) {
+		const res = await fetch(base + from, { redirect: 'manual' });
+		assert.equal(res.status, 301, from);
+		assert.equal(res.headers.get('location'), to);
+	}
+	// "//name/" would lead to another site
+	const odd = await fetch(base + '//sites', { redirect: 'manual' });
+	assert.equal(odd.status, 404);
+});
+
+test('files with a fingerprint in the name are kept for good, pages never', async () => {
+	const page = await fetch(base), html = await page.text();
+	assert.equal(page.headers.get('cache-control'), 'no-cache');
+	const script = /\/_app\/immutable\/[^"]+\.js/.exec(html)[0];
+	assert.match((await fetch(base + script)).headers.get('cache-control'), /max-age=31536000, immutable/);
+	assert.doesNotMatch((await fetch(base + '/sand/relevo.bin')).headers.get('cache-control'), /immutable/);
+});
+
+test('every file goes out as what it is', async () => {
+	const photo = /\/_app\/immutable\/[^" ]+\.webp/.exec(await (await fetch(base)).text())[0];
+	for (const [path, type] of [['/sitemap.xml', 'application/xml'], [photo, 'image/webp'], ['/robots.txt', 'text/plain']]) assert.ok((await fetch(base + path)).headers.get('content-type').startsWith(type), path);
 });
 
 // The VPS runs it as /opt/basalto/current/server.mjs, and "current" is a link.

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Textos do site Basalto Digital</title>
+<meta name="claude:search" content="Reading page with every text of the Basalto Digital website, Portuguese beside English, grouped by page. Readers write a suggested change under any text and copy all their changes at once. Black and light grey with one orange accent. Also known as a copy review or proofreading sheet.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f6,#0b0e0f);--ink:light-dark(#0b0e0f,#f4f5f6);--soft:light-dark(#4f5355,#b3b8ba);--line:light-dark(#d5d8da,#2c3133);--field:light-dark(#fff,#171b1d);--hot:#ff5200}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+html{scroll-padding-top:16px}
+.in{max-width:1160px;margin:auto;padding-inline:20px}
+header{background:#0b0e0f;color:#f4f5f6;padding-block:clamp(40px,8vw,88px) 36px}
+h1,h2{font-stretch:112%;font-weight:800;letter-spacing:-.035em;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,6vw,52px)}h1 i,.dot{display:inline-block;width:.26em;height:.26em;border-radius:50%;background:var(--hot);margin-left:.06em}
+header p{max-width:60ch;margin:18px 0 0;color:#c9cdcf}
+nav{display:flex;flex-wrap:wrap;gap:0 22px;margin-top:22px}nav a{display:inline-flex;align-items:center;min-height:44px;color:#f4f5f6;text-underline-offset:.3em}
+section{padding-block:64px 0}h2{font-size:clamp(26px,3.6vw,36px)}section>.in>p{max-width:60ch;color:var(--soft);margin:12px 0 0}
+.rows{margin-top:24px;border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:6px 28px;padding-block:14px;border-bottom:1px solid var(--line);align-items:start}
+.row p{margin:0;overflow-wrap:break-word}.row .en{color:var(--soft)}.row .one{grid-column:span 2;max-width:70ch}
+.label{grid-column:1/-1;font-size:13px;color:var(--soft)}
+button{font:inherit;font-weight:600;min-height:44px;border:0;border-radius:99px;cursor:pointer;color:var(--ink);background:none}
+.row button{text-decoration:underline;text-underline-offset:.3em;padding:0 4px;margin-block:-10px;font-size:14px}
+textarea{grid-column:1/-1;width:100%;min-height:76px;padding:12px;font:inherit;color:var(--ink);background:var(--field);border:2px solid var(--ink);border-radius:10px;resize:vertical}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+#bar{position:sticky;bottom:0;margin-top:72px;background:var(--hot);color:#0b0e0f;padding-block:12px}
+#bar .in{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between}
+#bar button{background:#0b0e0f;color:#f4f5f6;padding:0 22px}#bar button:disabled{opacity:.45;cursor:default}#bar :focus-visible{outline-color:#0b0e0f}
+#bar textarea{flex:1 0 100%;height:180px;border-color:#0b0e0f}
+@media(max-width:680px){.row{grid-template-columns:minmax(0,1fr) auto}.row p,.row .one,.label{grid-column:1/-1}.row button{grid-column:1/-1;justify-self:start}}
+</style></head><body>
+<header><div class="in"><h1>Textos do site<i></i></h1>
+<p>Leiam tudo nas duas línguas. Onde quiserem mudar alguma coisa, carreguem em Mudar e escrevam como deve ficar. No fim, copiem as alterações e enviem-nas ao Claude.</p>
+<p>O que escreverem fica só neste navegador, por isso cada um copia as suas.</p>
+<nav id="nav" aria-label="Secções"></nav></div></header>
+<main id="main"></main>
+<div id="bar"><div class="in"><span id="count" role="status"></span><button id="copy" type="button">Copiar alterações</button></div></div>
+<script>{
+const S=/*SECTIONS*/[];
+const $=(i)=>document.getElementById(i),KEY='basalto-textos',esc=(s)=>String(s).replace(/[&<>"']/g,(c)=>`&#${c.charCodeAt(0)};`);
+let notes={};try{notes=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
+const start=(saved)=>{
+Object.assign(notes,saved?.notes);
+$('nav').innerHTML=S.map((s)=>`<a href="#${s.id}">${esc(s.title)}</a>`).join('');
+$('main').innerHTML=S.map((s)=>`<section id="${s.id}"><div class="in"><h2>${esc(s.title)}</h2>${s.lead?`<p>${esc(s.lead)}</p>`:''}<div class="rows">${s.rows.map((r)=>`<div class="row" data-key="${esc(r.key)}">${r.label?`<div class="label">${esc(r.label)}</div>`:''}${r.ask?`<p class="one">${esc(r.ask)}</p>`:`<p class="pt">${esc(r.pt)}</p><p class="en" lang="en">${esc(r.en)}</p>`}<button type="button" aria-label="Mudar: ${esc((r.ask||r.pt).slice(0,60))}">Mudar</button></div>`).join('')}</div></div></section>`).join('');
+const all=S.flatMap((s)=>s.rows.map((r)=>({...r,section:s.title}))),written=()=>all.filter((r)=>notes[r.key]?.trim());
+const text=()=>written().map((r)=>`[${r.key}]\n${r.ask?r.ask:`PT: ${r.pt}\nEN: ${r.en}`}\nMudar para: ${notes[r.key].trim()}`).join('\n\n');
+const count=()=>{const n=written().length;$('count').textContent=n?`${n} ${n===1?'alteração':'alterações'}`:'Ainda sem alterações';$('copy').disabled=!n};
+const open=(row,focus)=>{let t=row.querySelector('textarea');if(!t){t=document.createElement('textarea');t.setAttribute('aria-label','Como deve ficar');t.placeholder='Como deve ficar, em português, em inglês ou nas duas';t.value=notes[row.dataset.key]||'';row.append(t)}if(focus)t.focus()};
+document.querySelectorAll('.row').forEach((row)=>{if(notes[row.dataset.key]?.trim())open(row)});
+$('main').addEventListener('click',(e)=>{const b=e.target.closest('.row button');if(b)open(b.parentElement,true)});
+$('main').addEventListener('input',(e)=>{const row=e.target.closest('.row');notes[row.dataset.key]=e.target.value;try{localStorage.setItem(KEY,JSON.stringify(notes))}catch{}window.claude?.hot?.snapshot(()=>({notes}));$('bar').querySelector('textarea')?.remove();count()});
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(text());$('count').textContent='Copiado. Agora é só colar na conversa com o Claude.'}catch{let t=$('bar').querySelector('textarea');if(!t){t=document.createElement('textarea');t.readOnly=true;t.setAttribute('aria-label','As suas alterações');$('bar').firstElementChild.append(t)}t.value=text();t.focus();t.select();$('count').textContent='Copie este texto.'}});
+count();
+if(location.hash)$(location.hash.slice(1))?.scrollIntoView();
+};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start();
+}</script></body></html>
