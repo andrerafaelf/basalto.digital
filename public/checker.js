@@ -10,27 +10,37 @@ const TEXT = {
 		running: 'O Google está a abrir o site. Pode demorar meio minuto.',
 		result: (address, score) => `${address}: ${score} em 100 em velocidade no telemóvel.`,
 		example: 'Exemplo', testing: (address) => `A testar ${address}`, button: ['Testar', 'A testar…'],
-		done: (address, score) => `Pronto: ${address} ${score >= 90 ? 'é rápido' : score >= 50 ? 'podia ser mais rápido' : 'é lento'}`,
+		done: (address) => `Teste terminado: ${address}`,
+		// slow, average, fast: a short verdict and what it means for visitors
+		verdicts: [
+			['Abre devagar no telemóvel', 'Quem o visita fica à espera, e há quem desista antes de o ver.'],
+			['Podia abrir mais depressa no telemóvel', 'Funciona, mas faz esperar quem tem rede fraca ou um telemóvel mais antigo.'],
+			['Abre depressa no telemóvel', 'Quem o visita quase não espera. É uma boa nota.']
+		],
+		waiting: ['O Google está a abrir o site', 'Costuma demorar entre 10 e 30 segundos. O resultado aparece aqui.'],
+		first: 'O que corrigir primeiro', polish: 'Para ficar ainda melhor',
+		message: (address, score) => `Olá, testei o site ${address} e teve ${score} em 100. Podem ajudar?`,
 		badAddress: 'Escreva um endereço, por exemplo oseunegocio.pt.',
-		nothing: 'Nada de urgente',
+		nothing: ['Nada de urgente', 'O Google não encontrou nada importante a corrigir.'],
+		// the problem, and what it means
 		fixes: {
-			hidden: 'O site está escondido do Google',
-			images: 'As fotografias são demasiado pesadas',
-			blocking: 'A página espera por ficheiros antes de mostrar alguma coisa',
-			script: 'Há código a mais a atrasar a página',
-			server: 'O alojamento demora a responder',
-			title: 'O Google não sabe o nome da página',
-			jumps: 'A página salta enquanto abre',
-			outside: 'Serviços de outras empresas atrasam a página',
-			zoom: 'Não se consegue aumentar o texto',
-			tap: 'Os botões são difíceis de acertar com o dedo',
-			names: 'Há botões ou campos sem nome para quem não vê o ecrã',
-			contrast: 'Há texto difícil de ler, por falta de contraste',
-			description: 'Falta a descrição da página para o Google',
-			photoText: 'As fotografias não têm descrição',
-			fonts: 'O texto demora a aparecer',
-			cache: 'Quem volta tem de descarregar tudo outra vez',
-			slow: 'A página demora a abrir num telemóvel'
+			hidden: ['O site está escondido do Google', 'O site pede para não aparecer nas pesquisas. Quem o procura não o encontra.'],
+			images: ['As fotografias são demasiado pesadas', 'Demoram a descarregar. Podem ficar mais leves sem se notar.'],
+			blocking: ['O início aparece mais tarde do que podia', 'O telemóvel tem de descarregar outros ficheiros antes de mostrar a página.'],
+			script: ['Há código a mais a atrasar a página', 'O telemóvel perde tempo com código antigo, repetido ou que não usa.'],
+			server: ['O alojamento demora a responder', 'O computador onde o site está guardado leva tempo a enviar a página.'],
+			title: ['O Google não sabe o nome da página', 'Sem título, escolhe um por si.'],
+			jumps: ['A página salta enquanto abre', 'Os textos e os botões mudam de sítio, e é fácil tocar no errado.'],
+			outside: ['Serviços de outras empresas atrasam a página', 'Por exemplo mapas, vídeos, chats ou estatísticas.'],
+			zoom: ['Não se consegue aumentar o texto', 'Quem vê mal não consegue ampliar a página com os dedos.'],
+			tap: ['Os botões são difíceis de acertar com o dedo', 'São pequenos ou estão muito juntos.'],
+			names: ['Há botões ou campos sem nome', 'Quem usa um leitor de ecrã não sabe para que servem.'],
+			contrast: ['Há texto difícil de ler', 'A cor do texto é parecida com a do fundo. Ao sol, quase não se vê.'],
+			description: ['Falta a descrição da página para o Google', 'É o texto que costuma aparecer por baixo do nome, nas pesquisas.'],
+			photoText: ['As fotografias não têm descrição', 'O Google e quem não vê o ecrã não sabem o que elas mostram.'],
+			fonts: ['O texto demora a aparecer', 'A página espera pelo tipo de letra antes de mostrar as palavras.'],
+			cache: ['Quem volta descarrega tudo outra vez', 'O telemóvel podia guardar os ficheiros da primeira visita.'],
+			slow: ['A página demora a abrir num telemóvel', 'O Google não apontou uma causa concreta.']
 		},
 		errors: {
 			unreachable: 'O Google não conseguiu abrir esse endereço. Confirme-o e tente de novo.',
@@ -43,27 +53,37 @@ const TEXT = {
 		running: 'Google is opening the site. It can take half a minute.',
 		result: (address, score) => `${address}: ${score} out of 100 for speed on a phone.`,
 		example: 'Example', testing: (address) => `Testing ${address}`, button: ['Test', 'Testing…'],
-		done: (address, score) => `Done: ${address} ${score >= 90 ? 'is fast' : score >= 50 ? 'could be faster' : 'is slow'}`,
+		done: (address) => `Test finished: ${address}`,
+		// slow, average, fast: a short verdict and what it means for visitors
+		verdicts: [
+			['Slow to open on a phone', 'Visitors are kept waiting, and some leave before they see it.'],
+			['Could open faster on a phone', 'It works, but anyone with a weak signal or an older phone has to wait.'],
+			['Opens fast on a phone', 'Visitors hardly wait at all. That’s a good score.']
+		],
+		waiting: ['Google is opening the site', 'It usually takes 10 to 30 seconds. The result appears here.'],
+		first: 'What to fix first', polish: 'To make it even better',
+		message: (address, score) => `Hi, I tested the site ${address} and it got ${score} out of 100. Can you help?`,
 		badAddress: 'Enter an address, for example yourbusiness.com.',
-		nothing: 'Nothing urgent',
+		nothing: ['Nothing urgent', 'Google found nothing important to fix.'],
+		// the problem, and what it means
 		fixes: {
-			hidden: 'The site is hidden from Google',
-			images: 'The photos are too heavy',
-			blocking: 'The page waits for files before it shows anything',
-			script: 'Too much code slows the page down',
-			server: 'The hosting is slow to answer',
-			title: 'Google can’t tell what the page is called',
-			jumps: 'The page jumps around while it opens',
-			outside: 'Other companies’ services slow the page down',
-			zoom: 'The text can’t be enlarged',
-			tap: 'Buttons are hard to hit with a finger',
-			names: 'Some buttons or fields have no name for people who can’t see the screen',
-			contrast: 'Some text is hard to read because of low contrast',
-			description: 'The page has no description for Google',
-			photoText: 'The photos have no description',
-			fonts: 'The text takes a while to appear',
-			cache: 'Returning visitors download everything again',
-			slow: 'The page is slow to open on a phone'
+			hidden: ['The site is hidden from Google', 'The site asks to be left out of search. People looking for it won’t find it.'],
+			images: ['The photos are too heavy', 'They’re slow to download. They can be made lighter with no visible difference.'],
+			blocking: ['The page starts to show later than it could', 'The phone has to download other files before it can show the page.'],
+			script: ['Too much code slows the page down', 'The phone loses time on code that is old, repeated or never used.'],
+			server: ['The hosting is slow to answer', 'The computer that stores the site takes a while to send the page.'],
+			title: ['Google can’t tell what the page is called', 'Without a title, it picks one for you.'],
+			jumps: ['The page jumps around while it opens', 'Text and buttons move, so it’s easy to tap the wrong one.'],
+			outside: ['Other companies’ services slow the page down', 'For example maps, videos, chats or visitor statistics.'],
+			zoom: ['The text can’t be enlarged', 'People with poor sight can’t zoom in with their fingers.'],
+			tap: ['Buttons are hard to hit with a finger', 'They’re small or too close together.'],
+			names: ['Some buttons or fields have no name', 'People who use a screen reader can’t tell what they’re for.'],
+			contrast: ['Some text is hard to read', 'Its colour is too close to the background. In the sun it almost disappears.'],
+			description: ['The page has no description for Google', 'It’s the text that usually appears under the name in search results.'],
+			photoText: ['The photos have no description', 'Google and people who can’t see the screen don’t know what they show.'],
+			fonts: ['The text takes a while to appear', 'The page waits for its typeface before it shows the words.'],
+			cache: ['Returning visitors download everything again', 'The phone could keep the files from the first visit.'],
+			slow: ['The page is slow to open on a phone', 'Google didn’t point to a specific cause.']
 		},
 		errors: {
 			unreachable: 'Google couldn’t open that address. Check it and try again.',
@@ -145,15 +165,28 @@ async function ask(url, signal) {
 
 function start() {
 	const section = document.querySelector('#testar');
-	const [form, input, button, status, contact, panel, stage, number, arc, list, todo, note] = ['form', 'input', 'button', '[role=status]', 'form a', '.panel', '.stage', 'strong', '.arc', 'ul', '.todo', '.example'].map((s) => section.querySelector(s));
-	const example = [...list.children].map((li) => li.textContent);
+	const [form, input, button, status, contact, panel, stage, number, arc, verdict, means, todo, list, talk, again] = ['form', 'input', 'button', '[role=status]', 'form a', '.panel', '.stage', 'strong', '.arc', '.verdict', '.means', '.todo', 'ul', '.next a', '.again'].map((s) => section.querySelector(s));
+	const bands = [...section.querySelectorAll('.scale span')];
+	const example = { says: [verdict.textContent, means.textContent], fixes: [...list.children].map((li) => [...li.children].map((e) => e.textContent)) };
 	let counting = 0, clock = 0, current, testing = '';
 
 	const show = (score) => {
 		number.textContent = Math.round(score);
 		arc.setAttribute('stroke-dasharray', `${score} 100`);
 	};
-	const say = (fixes) => list.replaceChildren(...fixes.map((text) => Object.assign(document.createElement('li'), { textContent: text })));
+	const explain = ([short, long]) => ((verdict.textContent = short), (means.textContent = long));
+	/** Marks slow, average or fast on the scale, as Google divides it. */
+	const band = (score) => {
+		const which = score >= 90 ? 2 : score >= 50 ? 1 : 0;
+		bands.forEach((b, i) => (i === which ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')));
+		return which;
+	};
+	const make = (tag, textContent) => Object.assign(document.createElement(tag), { textContent });
+	const say = (fixes) => list.replaceChildren(...fixes.map(([problem, meaning]) => {
+		const li = make('li');
+		li.append(make('b', problem), make('span', meaning));
+		return li;
+	}));
 	/** example, running or done: style.css gives each its own look. */
 	function enter(name, title) {
 		clearInterval(clock);
@@ -166,6 +199,7 @@ function start() {
 	function wait(address) {
 		cancelAnimationFrame(counting);
 		enter('running', TEXT.testing(address));
+		explain(TEXT.waiting);
 		const begun = Date.now(), tick = () => (number.textContent = `${Math.floor((Date.now() - begun) / 1000)} s`);
 		arc.setAttribute('stroke-dasharray', '22 100');
 		tick();
@@ -190,8 +224,11 @@ function start() {
 		cancelAnimationFrame(counting);
 		enter('example', TEXT.example);
 		show(EXAMPLE);
-		say(example);
-		note.hidden = todo.hidden = false;
+		todo.hidden = false;
+		band(EXAMPLE);
+		explain(example.says);
+		say(example.fixes);
+		todo.textContent = TEXT.first;
 	}
 
 	form.addEventListener('submit', async (e) => {
@@ -209,7 +246,6 @@ function start() {
 			return input.focus();
 		}
 		const mine = (current = new AbortController()), address = typed.replace(/^https?:\/\//i, '').replace(/\/$/, '');
-		note.hidden = true;
 		wait(address);
 		testing = url.href;
 		status.textContent = TEXT.running;
@@ -224,10 +260,18 @@ function start() {
 			return;
 		}
 		say(answer.fixes.length ? answer.fixes.map((f) => TEXT.fixes[f]) : [TEXT.nothing]);
+		explain(TEXT.verdicts[band(answer.score)]);
+		todo.textContent = answer.score >= 90 && !answer.fixes.includes('hidden') ? TEXT.polish : TEXT.first;
 		todo.hidden = !answer.fixes.length;
+		talk.href = `${contact.href.split('?')[0]}?text=${encodeURIComponent(TEXT.message(address, answer.score))}`;
 		status.textContent = TEXT.result(address, answer.score);
-		enter('done', TEXT.done(address, answer.score));
+		enter('done', TEXT.done(address));
 		countTo(answer.score);
+	});
+	again.addEventListener('click', () => {
+		input.value = '';
+		form.scrollIntoView({ block: 'start' });
+		input.focus({ preventScroll: true });
 	});
 
 	const seen = new IntersectionObserver(([e]) => {

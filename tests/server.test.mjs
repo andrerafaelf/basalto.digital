@@ -52,7 +52,7 @@ test('WhatsApp and email are one tap away in both languages', async () => {
 	for (const [path, hello] of [['/', 'Olá, tenho um negócio na Madeira.'], ['/en/', 'Hi, I have a business in Madeira.']]) {
 		const html = await (await fetch(base + path)).text();
 		const links = [...html.matchAll(/href="((?:https:\/\/wa\.me|mailto:)[^"]+)"/g)].map((m) => new URL(m[1].replaceAll('&amp;', '&')));
-		assert.deepEqual(links.map((l) => l.pathname), ['/351926652761', 'ola@basalto.digital', '/351926652761'], path);
+		assert.deepEqual(links.map((l) => l.pathname), ['/351926652761', 'ola@basalto.digital', '/351926652761', '/351926652761'], path);
 		assert.equal(links[0].searchParams.get('text'), hello);
 		assert.equal(links[1].searchParams.get('body'), hello);
 	}
