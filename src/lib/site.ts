@@ -21,8 +21,8 @@ export interface Site {
 
 const REAL: Site = {
 	name: 'Basalto Digital',
-	whatsapp: null,
-	email: null,
+	whatsapp: '351926652761',
+	email: 'ola@basalto.digital',
 	legalName: null,
 	taxNumber: null,
 	address: null,
