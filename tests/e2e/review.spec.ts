@@ -186,5 +186,5 @@ test('a failed test does not leave the last site’s score behind', async ({ pag
 	await page.locator('#address').press('Enter');
 	await expect(page.locator('#testar [role=status]')).toContainText('não conseguiu');
 	await expect(page.locator('.score strong')).not.toHaveText('93');
-	await expect(page.locator('#testar')).toContainText('Exemplo inventado');
+	await expect(page.locator('#testar')).toContainText('Este exemplo é inventado');
 });

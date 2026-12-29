@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import Button from '#lib/components/Button.svelte';
 	import { chosen } from '#lib/chosen.svelte.ts';
 	import { calm, rise } from '#lib/motion/scroll.ts';
@@ -33,18 +33,23 @@
 	let clock: ReturnType<typeof setInterval> | undefined;
 	let form = $state<HTMLFormElement>();
 	let panel = $state<HTMLElement>();
-	const heading = $derived(stage === 'running' ? t.testingAddress(tested) : stage === 'done' && result ? t.done(tested, result.score) : t.example.title);
+	const heading = $derived(stage === 'running' ? t.testingAddress(tested) : stage === 'done' && result ? t.done(tested) : t.example.title);
 	let current: AbortController | undefined;
 
 	const fixes = $derived(result ? (result.fixes.length ? result.fixes.map((f) => t.fixes[f]) : [t.nothingUrgent]) : t.example.fixes);
 	const whatsapp = $derived(whatsappLink(lang, chosen.place));
+	/** Slow, average or fast, as Google divides it. */
+	const band = $derived(((score) => (score >= 90 ? 2 : score >= 50 ? 1 : 0))(result?.score ?? EXAMPLE));
+	const says = $derived(stage === 'running' ? t.waiting : result ? t.verdicts[band] : t.example.says);
+	const listTitle = $derived(result && band === 2 && !result.fixes.includes('hidden') ? t.polish : t.fixFirst);
+	const talk = $derived(result && whatsappLink(lang, chosen.place, undefined, t.askAbout(tested, result.score)));
 
 	function enter(next: typeof stage) {
 		clearInterval(clock);
 		stage = next;
 		if (next !== 'running') testing = '';
 	}
-	function wait() {
+	async function wait() {
 		cancelAnimationFrame(counting);
 		enter('running');
 		const begun = Date.now();
@@ -52,6 +57,7 @@
 		clock = setInterval(() => (seconds = Math.floor((Date.now() - begun) / 1000)), 250);
 		// on a phone the ring is further down, behind the keyboard
 		input?.blur();
+		await tick();
 		if (panel && panel.getBoundingClientRect().top > innerHeight * 0.4) panel.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' });
 	}
 	function countTo(score: number) {
@@ -90,6 +96,11 @@
 		result = null;
 		shown = EXAMPLE;
 	}
+	function again() {
+		address = '';
+		form?.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' });
+		input?.focus({ preventScroll: true });
+	}
 	async function onsubmit(e: SubmitEvent) {
 		e.preventDefault();
 		const url = parseAddress(address);
@@ -106,7 +117,7 @@
 		}
 		const mine = (current = new AbortController());
 		tested = address.trim().replace(/^https?:\/\//i, '').replace(/\/$/, '');
-		wait();
+		void wait();
 		testing = url.href;
 		message = t.running;
 		const answer = await testSite(url, lang, mine.signal).catch(() => null);
@@ -146,18 +157,34 @@
 		</div>
 		<div class="panel" bind:this={panel}>
 			<p class="stage">{heading}</p>
+			<div class="sum">
 			<div class="score" {@attach countWhenSeen}>
 				<svg viewBox="0 0 200 200" aria-hidden="true">
 					<circle cx="100" cy="100" r="92" />
 					<circle class="arc" cx="100" cy="100" r="92" pathLength="100" stroke-dasharray="{stage === 'running' ? 22 : shown} 100" />
 				</svg>
 				<strong aria-hidden="true">{stage === 'running' ? `${seconds} s` : Math.round(shown)}</strong>
+				<small aria-hidden="true">{t.outOf}</small>
 			</div>
-			<p class="todo" hidden={result?.fixes.length === 0}>{t.fixFirst}</p>
+			<div class="says">
+				<p class="verdict">{says[0]}</p>
+				<p class="means">{says[1]}</p>
+				<div class="scale">
+					<p>{t.scale}</p>
+					{#each t.bands as [name, range], i (name)}<span aria-current={i === band ? 'true' : undefined}><b>{name}</b> {range}</span>{/each}
+				</div>
+			</div>
+			</div>
+			<p class="todo" hidden={result?.fixes.length === 0}>{listTitle}</p>
 			<ul>
-				{#each fixes as fix (fix)}<li>{fix}</li>{/each}
+				{#each fixes as [problem, meaning] (problem)}<li><b>{problem}</b><span>{meaning}</span></li>{/each}
 			</ul>
-			<p class="note example" hidden={stage !== 'example'}>{t.example.note}</p>
+			{#if stage === 'done'}
+				<div class="next">
+					{#if talk}<Button href={talk}>{t.talk}</Button>{/if}
+					<button type="button" class="again" onclick={again}>{t.again}</button>
+				</div>
+			{/if}
 		</div>
 	</div>
 </section>
@@ -175,18 +202,34 @@
 	[role='status'] { min-height: 3em; margin-top: var(--space-sm); }
 	/* while testing and when done, the ring says it instead */
 	:is([data-stage='running'], [data-stage='done']) [role='status'] { position: absolute; width: 1px; height: 1px; min-height: 0; overflow: hidden; clip-path: inset(50%); }
-	form, .panel { scroll-margin-top: 96px; }
 	.stage { margin-bottom: var(--space-lg); font-weight: 700; font-size: clamp(1.25rem, 2vw, 1.75rem); line-height: 1.2; letter-spacing: -0.02em; overflow-wrap: anywhere; }
 	[data-stage='example'] .stage { color: var(--color-on-ink-2); }
-	.todo { margin-top: var(--space-xl); font-size: var(--text-sm); color: var(--color-on-ink-2); }
+	/* a tick, so the end can't be missed */
+	[data-stage='done'] .stage::before { content: ''; display: inline-block; width: 0.38em; height: 0.72em; margin: 0 0.55em 0.08em 0.2em; border: solid var(--color-accent); border-width: 0 0.17em 0.17em 0; transform: rotate(42deg); }
+	.panel { container-type: inline-size; }
+	.sum { display: grid; gap: 24px 40px; align-items: start; }
+	@container (min-width: 34rem) { .sum { grid-template-columns: minmax(0, 260px) minmax(0, 1fr); } }
+	.says { min-height: 13.5rem; }
+	.verdict { font-weight: 800; font-stretch: var(--wide); font-size: clamp(1.5rem, 2.2vw, 2rem); line-height: 1.12; letter-spacing: -0.03em; text-wrap: balance; }
+	.means { margin-top: 10px; font-size: 1.125rem; text-wrap: pretty; }
+	.scale { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 6px; margin-top: 24px; color: var(--color-on-ink-2); font-size: 0.875rem; line-height: 1.3; }
+	.scale p { grid-column: 1 / -1; }
+	.scale span { padding-top: 8px; border-top: 6px solid var(--color-ink-rule); }
+	.scale b { display: block; font-weight: 600; }
+	.scale [aria-current] { border-color: var(--color-accent); color: var(--color-paper); }
+	.todo { margin-top: 32px; font-weight: 700; font-size: 1.25rem; }
+	.next { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; margin-top: 28px; }
+	.again { min-height: 44px; padding: 0; border: 0; background: none; color: var(--color-paper); font: inherit; text-decoration: underline; text-underline-offset: 0.3em; cursor: pointer; }
+	.again:hover { text-decoration: underline var(--color-accent) 3px; }
 	/* hidden parts keep their room, so the page doesn't jump */
-	[data-stage='running'] :is(ul, .todo), .example[hidden] { display: block !important; visibility: hidden; }
+	[data-stage='running'] :is(ul, .todo, small) { display: block !important; visibility: hidden; }
+	[data-stage='running'] .scale { visibility: hidden; }
 	[data-stage='running'] { --btn-bg: var(--color-ink-rule); --btn-ink: var(--color-paper); }
-	[data-stage='running'] strong { font-size: clamp(3.5rem, 7vw, 6rem); }
+	[data-stage='running'] strong { font-size: 3.5rem; }
 	@media (prefers-reduced-motion: no-preference) {
 		[data-stage='running'] svg { animation: turn 1.1s linear infinite; }
 		[data-stage='done'] .score { animation: land 0.5s ease-out; }
-		[data-stage='done'] :is(li, .todo) { animation: up 0.5s 0.9s ease-out backwards; }
+		[data-stage='done'] :is(li, .todo, .next) { animation: up 0.5s 0.9s ease-out backwards; }
 		[data-stage='done'] li:nth-child(2) { animation-delay: 1.05s; }
 		[data-stage='done'] li:nth-child(3) { animation-delay: 1.2s; }
 	}
@@ -194,14 +237,18 @@
 	@keyframes land { 40% { transform: scale(1.05); } }
 	@keyframes up { from { opacity: 0; transform: translateY(12px); } }
 	.note { margin-top: var(--space-md); font-size: var(--text-sm); color: var(--color-on-ink-2); }
-	.score { position: relative; width: min(100%, 420px, max(200px, 100svh - 130px)); }
+	.score { position: relative; width: min(100%, 260px); }
 	svg { width: 100%; height: auto; transform: rotate(-90deg); }
 	circle { fill: none; stroke: var(--color-ink-rule); stroke-width: 5; }
 	.arc { stroke: var(--color-accent); stroke-width: 9; stroke-linecap: round; }
-	strong { position: absolute; inset: 0; display: grid; place-content: center; font-weight: 800; font-stretch: var(--wide); font-size: clamp(5rem, 11vw, 9.5rem); letter-spacing: -0.06em; line-height: 1; font-variant-numeric: tabular-nums; }
-	ul { min-height: 11.5rem; margin: 0; padding: 0; list-style: none; }
-	li { padding-block: var(--space-md); border-bottom: var(--rule-hair) solid var(--color-ink-rule); font-size: var(--text-lead); line-height: 1.35; overflow-wrap: anywhere; }
+	strong { position: absolute; inset: 0; display: grid; place-content: center; font-weight: 800; font-stretch: var(--wide); font-size: 5rem; letter-spacing: -0.06em; line-height: 1; font-variant-numeric: tabular-nums; }
+	small { position: absolute; inset: 68% 0 auto; text-align: center; color: var(--color-on-ink-2); font-size: 1rem; line-height: 1; }
+	ul { margin: 0; padding: 0; list-style: none; }
+	li { padding-block: 16px; border-bottom: 1px solid var(--color-ink-rule); overflow-wrap: anywhere; }
+	li b, li span { display: block; }
+	li b { font-weight: 600; font-size: 1.125rem; line-height: 1.35; }
+	li span { margin-top: 4px; color: var(--color-on-ink-2); }
 	@media (scripting: none) { form { display: none; } }
 	@media (max-width: 60rem) { .container { grid-template-columns: minmax(0, 1fr); gap: var(--space-xl); } }
-	@media (max-width: 47.5rem) { .field { flex-direction: column; } .score { width: min(72%, 260px, max(200px, 100svh - 130px)); } strong { font-size: 4.5rem; } [data-stage='running'] strong { font-size: 3rem; } }
+	@media (max-width: 47.5rem) { .field { flex-direction: column; } .score { width: min(64%, 220px); } strong { font-size: 4.25rem; } [data-stage='running'] strong { font-size: 3rem; } .stage { min-height: 2.4em; margin-bottom: 12px; } }
 </style>

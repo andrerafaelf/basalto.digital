@@ -4,6 +4,9 @@ import type { Fix } from '#lib/psi.ts';
 export type ServiceScene = 'site' | 'google' | 'social' | 'brand' | 'ads';
 export type TestError = 'unreachable' | 'timeout' | 'limit' | 'no-key';
 
+/** Something short, and what it means in a sentence. */
+export type Explained = [short: string, long: string];
+
 export interface Content {
 	nav: { skip: string; test: string; talk: string; otherLanguage: string };
 	hero: { lines: [string, string]; lead: string; talk: string; test: string };
@@ -25,16 +28,28 @@ export interface Content {
 		placeholder: string;
 		button: string;
 		sentToGoogle: string;
-		example: { title: string; fixes: string[]; note: string };
+		example: { title: string; says: Explained; fixes: Explained[] };
+		waiting: Explained;
+		/** Slow, average and fast. */
+		verdicts: [Explained, Explained, Explained];
+		outOf: string;
+		scale: string;
+		/** A name and its range, for slow, average and fast. */
+		bands: [Explained, Explained, Explained];
+		talk: string;
+		again: string;
+		askAbout: (address: string, score: number) => string;
 		fixFirst: string;
+		/** Instead of fixFirst when the site is already fast. */
+		polish: string;
 		testing: string;
 		testingAddress: (address: string) => string;
-		done: (address: string, score: number) => string;
+		done: (address: string) => string;
 		running: string;
 		result: (address: string, score: number) => string;
 		badAddress: string;
-		nothingUrgent: string;
-		fixes: Record<Fix, string>;
+		nothingUrgent: Explained;
+		fixes: Record<Fix, Explained>;
 		errors: Record<TestError, string>;
 	};
 	price: { title: string; text: string };

@@ -36,8 +36,8 @@ const DEMO: Site = { ...REAL, whatsapp: '351900000000', email: 'exemplo@example.
 
 export const SITE = import.meta.env.MODE === 'demo' ? DEMO : REAL;
 
-export function whatsappLink(lang: Lang, place: Place | null, number = SITE.whatsapp): string | null {
-	return number && `https://wa.me/${number}?text=${encodeURIComponent(content[lang].close.message(place))}`;
+export function whatsappLink(lang: Lang, place: Place | null, number = SITE.whatsapp, message = content[lang].close.message(place)): string | null {
+	return number && `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
 }
 
 export function emailLink(lang: Lang, place: Place | null, address = SITE.email): string | null {
