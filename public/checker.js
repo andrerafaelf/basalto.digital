@@ -268,6 +268,18 @@ function start() {
 		enter('done', TEXT.done(address));
 		countTo(answer.score);
 	});
+	// the same test, started from the first screen
+	const first = document.querySelector('.try'), site = first.querySelector('input'), note = first.querySelector('[role=status]'), about = note.textContent;
+	first.addEventListener('submit', (e) => {
+		e.preventDefault();
+		const typed = site.value.trim(), fine = Boolean(parseAddress(typed));
+		site.setAttribute('aria-invalid', String(!fine));
+		note.textContent = fine ? about : TEXT.badAddress;
+		if (!fine) return site.focus();
+		site.blur();
+		input.value = typed;
+		form.requestSubmit();
+	});
 	again.addEventListener('click', () => {
 		input.value = '';
 		form.scrollIntoView({ block: 'start' });
@@ -280,7 +292,7 @@ function start() {
 		if (!current) countTo(EXAMPLE);
 	}, { threshold: 0.5 });
 	seen.observe(number.parentElement);
-	// shows the section and the link to it (style.css)
+	// shows the section and the field on the first screen (style.css)
 	document.documentElement.classList.add('checker');
 }
 

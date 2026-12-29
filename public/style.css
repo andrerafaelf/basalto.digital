@@ -17,23 +17,31 @@ a { color: var(--grey); text-decoration: none; }
 a:hover { color: var(--ink); text-decoration: underline var(--hot) 3px; text-underline-offset: 0.3em; }
 main { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 24px 48px; }
 h1 { max-width: 9ch; font-weight: 800; font-stretch: 112%; font-size: clamp(2.5rem, 6.2vw, 6.25rem); line-height: 1; letter-spacing: -0.05em; }
-.side { max-width: 21rem; }
+.side { max-width: 25rem; }
 .side p { font-size: clamp(1rem, 1.3vw, 1.125rem); }
-.talk { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
-.talk a { display: grid; place-content: center; min-height: 48px; padding: 0 26px; border: 2px solid var(--ink); border-radius: 99px; color: var(--ink); font-weight: 600; line-height: 1; transition: background 0.2s, border-color 0.2s, color 0.2s; }
-.talk a:first-child { background: var(--ink); color: var(--paper); }
-.talk a:hover { border-color: var(--hot); background: var(--hot); color: var(--ink); text-decoration: none; }
-.more { display: flex; flex-wrap: wrap; gap: 0 22px; margin-top: 6px; }
-.more > * { display: inline-flex; align-items: center; color: var(--grey); text-decoration: underline; text-underline-offset: 0.3em; }
-.blow { min-height: 44px; padding: 0; border: 0; background: none; color: var(--grey); font: 400 1rem/1 "Archivo", system-ui, sans-serif; text-decoration: underline; text-underline-offset: 0.3em; cursor: pointer; }
-.to-test { min-height: 44px; line-height: 1; }
-.blow:hover { color: var(--ink); text-decoration: underline var(--hot) 3px; }
+/* the site test starts here; the result is further down (checker.js) */
+.try { margin-top: 24px; pointer-events: auto; }
+.try label { margin-bottom: 12px; font-weight: 800; font-stretch: 112%; font-size: 1.5rem; line-height: 1.1; letter-spacing: -0.035em; }
+.bar { display: flex; padding: 4px; border: 2px solid var(--ink); border-radius: 99px; background: var(--paper); }
+.bar:focus-within { outline: 3px solid var(--ink); outline-offset: 3px; }
+.bar:has([aria-invalid='true']) { border-color: var(--hot); }
+.bar input { min-height: 48px; padding: 0 8px 0 18px; border: 0; background: none; color: var(--ink); outline: none; }
+.bar input::placeholder { color: var(--grey); }
+.bar button { min-height: 48px; padding: 0 clamp(16px, 5vw, 24px); border: 0; border-radius: 99px; background: var(--hot); color: var(--ink); font: 700 1rem/1 "Archivo", system-ui, sans-serif; white-space: nowrap; cursor: pointer; transition: background 0.2s, color 0.2s; }
+.bar button:hover { background: var(--ink); color: var(--paper); }
+.side .try [role='status'] { min-height: 2.7em; margin-top: 10px; color: var(--grey); font-size: 0.875rem; line-height: 1.35; }
+.side .try:has([aria-invalid='true']) [role='status'] { color: var(--ink); font-weight: 600; }
+.links { display: flex; flex-wrap: wrap; gap: 0 22px; }
+.links > * { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--ink); font: 400 1rem/1 "Archivo", system-ui, sans-serif; text-decoration: underline; text-underline-offset: 0.3em; cursor: pointer; }
+.links > :hover { color: var(--ink); text-decoration: underline var(--hot) 3px; }
+.links .blow { color: var(--grey); }
 /* each only shows when what it does is ready */
-html:not(.sand) .blow, html:not(.checker) .to-test { visibility: hidden; }
+html:not(.sand) .blow, html:not(.checker) .try { visibility: hidden; }
+@media (scripting: none) { .try { display: none; } }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
-@media (max-width: 47.5rem) { main { grid-template-columns: minmax(0, 1fr); gap: 14px; } .side { max-width: 26rem; } }
-@media (max-width: 47.5rem) and (max-height: 40rem) { h1 { max-width: none; font-size: 2rem; text-wrap: balance; } .talk { margin-top: 12px; } .more { margin-top: 0; } }
-@media (max-height: 30rem) and (orientation: landscape) { main { grid-template-columns: minmax(0, 1fr) auto; gap: 24px; } h1 { font-size: clamp(1.75rem, 4.2vw, 2.25rem); max-width: none; } .side { max-width: 18rem; } .talk { margin-top: 10px; } .more { margin-top: 0; } }
+@media (max-width: 47.5rem) { main { grid-template-columns: minmax(0, 1fr); gap: 12px; } h1 { max-width: none; font-size: min(3rem, 8.4vw); } .side { max-width: 28rem; } .try { margin-top: 20px; } }
+@media (max-width: 47.5rem) and (max-height: 42rem) { .try { margin-top: 14px; } .try label { margin-bottom: 8px; font-size: 1.25rem; } .side .try [role='status'] { min-height: 1.35em; margin-top: 6px; } }
+@media (max-height: 30rem) and (orientation: landscape) { main { grid-template-columns: minmax(0, 1fr) auto; gap: 24px; } h1 { font-size: clamp(1.75rem, 4.2vw, 2.25rem); max-width: none; } .side { max-width: 22rem; } .try { margin-top: 10px; } .try label { margin-bottom: 8px; font-size: 1.25rem; } .side .try [role='status'] { min-height: 1.35em; margin-top: 6px; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
 /* ── the site test (checker.js) ── */

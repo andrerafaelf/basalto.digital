@@ -92,9 +92,15 @@ const FLAT = [1, 0, 0, 0, 1, 0, 0, 0, 1];
 function frame(shape) {
 	if (shape === 'beach') return { m: FLAT, o: [0, 0, Math.max(W, H)] };
 	const m = shape === 'island' ? lying(-0.08, 0.92) : FLAT;
-	if (!phone() && !low()) return { m, o: shape === 'island' ? [0, H * 0.12, Math.min(W * 0.8, H * 1.5)] : [0, H * 0.13, Math.min(W * 0.92, H * 1.6)] };
+	const { left, top, width, height } = room;
+	if (!phone() && !low()) {
+		// how far down each shape reaches, so on a low window it never covers the texts
+		const [up, wide, high, tall, down] = shape === 'island' ? [0.12, 0.8, 1.5, 0.46, 0.23] : [0.13, 0.92, 1.6, 0.27, 0.13];
+		const size = Math.min(W * wide, H * high, height / tall);
+		return { m, o: [0, Math.max(H * up, H / 2 - top - height + size * down), size] };
+	}
 	// small screens: whatever room the texts leave
-	const { left, top, width, height } = room, tall = shape === 'island' ? 0.46 : 0.32;
+	const tall = shape === 'island' ? 0.46 : 0.32;
 	return { m, o: [left + width / 2 - W / 2, H / 2 - top - height / 2, Math.min(width * (shape === 'island' ? 0.96 : 1.02), height / tall)] };
 }
 function project({ m, o }, p) {

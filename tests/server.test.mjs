@@ -58,6 +58,14 @@ test('WhatsApp and email are one tap away in both languages', async () => {
 	}
 });
 
+test('the site test is offered on the first screen, before the contacts', async () => {
+	for (const [path, question] of [['/', 'O seu site abre depressa?'], ['/en/', 'Is your site fast?']]) {
+		const main = (await (await fetch(base + path)).text()).split('</main>')[0];
+		assert.ok(main.includes(question) && main.indexOf('id="site"') < main.indexOf('wa.me'), path);
+		assert.ok(main.includes('id="site"'), path);
+	}
+});
+
 test('no key is kept in the repo', () => assert.match(readFileSync(new URL('../public/key.js', import.meta.url), 'utf8'), /KEY = '';/));
 
 test('nothing outside public/ can be read', async () => {
