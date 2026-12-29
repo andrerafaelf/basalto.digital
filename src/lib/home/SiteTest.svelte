@@ -132,6 +132,9 @@
 			forget();
 			failed = true;
 			message = t.errors[answer.reason];
+			// once the message is in place: Safari drops a scroll when the page changes height under it
+			await tick();
+			if (mine !== current) return;
 			if (form && form.getBoundingClientRect().top < 0) form.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' });
 		}
 	}
