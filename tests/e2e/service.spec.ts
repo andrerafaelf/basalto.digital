@@ -89,7 +89,7 @@ for (const [home, links] of [['/', ['/sites/', '/google/']], ['/en/', ['/en/webs
 		test.skip(browserName === 'webkit', 'WebKit for Windows never tabs to links');
 		await page.goto(home);
 		await ready(page);
-		await page.locator('.under a').last().focus();
+		await page.locator('.try button').focus();
 		for (const href of links) {
 			await page.keyboard.press('Tab');
 			await expect(page.locator(`article.on a[href="${href}"]`)).toBeFocused();

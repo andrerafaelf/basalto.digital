@@ -7,7 +7,10 @@ export const pt: Content = {
 		lines: ['Negócios da\u00a0Madeira,', 'fáceis de encontrar'],
 		lead: 'Sites, Google, redes sociais e marca para quem trabalha cá',
 		talk: 'Falar connosco',
-		test: 'Testar o meu site'
+		test: 'Testar o meu site',
+		question: 'O seu site abre depressa?',
+		free: 'Testar grátis',
+		sent: 'O endereço é enviado ao Google.'
 	},
 	services: {
 		title: 'O que fazemos',

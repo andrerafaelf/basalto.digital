@@ -51,8 +51,10 @@ for (const path of PAGES) {
 			await page.waitForTimeout(60);
 			const at = await page.evaluate(() => {
 				const e = document.activeElement as HTMLElement;
-				const r = e.getBoundingClientRect(), s = getComputedStyle(e);
-				return { id: [...document.querySelectorAll('*')].indexOf(e) + e.textContent!.trim().slice(0, 30), body: e === document.body, shown: r.bottom > 0 && r.top < innerHeight, ring: s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) >= 2 };
+				const r = e.getBoundingClientRect();
+				// the field on the first screen shares one frame with its button, and the frame carries the ring
+				const ring = [e, e.closest('.bar')].some((x) => { const s = x && getComputedStyle(x); return s && s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) >= 2; });
+				return { id: [...document.querySelectorAll('*')].indexOf(e) + e.textContent!.trim().slice(0, 30), body: e === document.body, shown: r.bottom > 0 && r.top < innerHeight, ring };
 			});
 			expect(at, `stop ${i + 1}`).toMatchObject({ body: false, shown: true, ring: true });
 			seen.add(at.id);

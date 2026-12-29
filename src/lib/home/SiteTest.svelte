@@ -58,7 +58,9 @@
 		// on a phone the ring is further down, behind the keyboard
 		input?.blur();
 		await tick();
-		if (panel && panel.getBoundingClientRect().top > innerHeight * 0.4) panel.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' });
+		const down = panel?.getBoundingClientRect().top ?? 0;
+		// from the first screen it is a long way: jump, or the whole story flashes past
+		if (down > innerHeight * 0.4) panel?.scrollIntoView({ block: 'start', behavior: calm() || down > innerHeight * 2 ? 'auto' : 'smooth' });
 	}
 	function countTo(score: number) {
 		cancelAnimationFrame(counting);
@@ -101,8 +103,16 @@
 		form?.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' });
 		input?.focus({ preventScroll: true });
 	}
-	async function onsubmit(e: SubmitEvent) {
+	/** Tests an address typed somewhere else on the page. */
+	export function start(typed: string) {
+		address = typed;
+		void check();
+	}
+	function onsubmit(e: SubmitEvent) {
 		e.preventDefault();
+		void check();
+	}
+	async function check() {
 		const url = parseAddress(address);
 		// pressed again while the same address is being tested
 		if (url && url.href === testing) return;

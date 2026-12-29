@@ -30,7 +30,10 @@ test.describe('without JavaScript', () => {
 		});
 		test(`${lang}: controls that need JavaScript are left out`, async ({ page }) => {
 			await page.goto(h.path);
-			for (const s of ['select', 'form', '[role=radiogroup]']) await expect(page.locator(s)).toBeHidden();
+			for (const s of ['select', '.try', '#testar form', '[role=radiogroup]']) await expect(page.locator(s)).toBeHidden();
+			// the buttons stand in for the field on the first screen
+			for (const b of await page.locator('.under .btn').all()) await expect(b).toBeVisible();
+			await expect(page.locator('.under .btn')).toHaveCount(2);
 			await expect(page.locator('#contacto a[href*="wa.me"]')).toBeVisible();
 			await expect(page.locator('#contacto a[href^="mailto:"]')).toBeVisible();
 		});

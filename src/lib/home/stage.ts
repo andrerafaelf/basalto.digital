@@ -38,11 +38,13 @@ export function runStage({ story, open, label, onActive, onNear, ...parts }: Sta
 	const stopTexts = onScroll(() => {
 		const h = parts.stage.clientHeight;
 		p = progress(h);
-		const shown = clamp(1 - p * 13);
+		// a phone's keyboard pushes the page up a little: the field being typed in must not fade away
+		const typing = p < 0.12 && document.activeElement?.tagName === 'INPUT' && open.contains(document.activeElement);
+		const shown = typing ? 1 : clamp(1 - p * 13);
 		open.style.opacity = String(shown);
-		open.style.transform = `translateY(${-p * 5 * h * 0.3}px)`;
+		open.style.transform = typing ? 'none' : `translateY(${-p * 5 * h * 0.3}px)`;
 		open.style.visibility = shown ? 'visible' : 'hidden';
-		const next = storyAt(p, 1, calm).active;
+		const next = typing ? (active ?? -1) : storyAt(p, 1, calm).active;
 		if (next !== active) onActive((active = next));
 	});
 

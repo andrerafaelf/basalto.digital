@@ -7,7 +7,10 @@ export const en: Content = {
 		lines: ['Madeira businesses,', 'made easy to\u00a0find'],
 		lead: 'Websites, Google, social media and branding for people who work here',
 		talk: 'Talk to us',
-		test: 'Test my site'
+		test: 'Test my site',
+		question: 'Is your site fast?',
+		free: 'Test for free',
+		sent: 'The address is sent to Google.'
 	},
 	services: {
 		title: 'What we do',

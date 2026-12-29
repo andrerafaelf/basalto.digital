@@ -56,7 +56,7 @@ export function frame(scene: Scene, v: View): Frame {
 	if (scene === 'island')
 		return {
 			m: lying(sway(0.22, 0.1) + v.mx * 0.16 - 0.08, 0.92 + v.my * 0.1),
-			o: phone ? [0, -v.h * 0.1, v.w * 1.06] : [v.w * 0.02, -v.h * 0.13, Math.min(v.w * 0.93, v.h * 1.75)]
+			o: phone ? [0, -v.h * 0.065, v.w * 1.06] : [v.w * 0.02, -v.h * 0.13, Math.min(v.w * 0.93, v.h * 1.75)]
 		};
 	return {
 		m: standing(sway(0.5, 0.16) + v.mx * 0.45, -v.my * 0.3),

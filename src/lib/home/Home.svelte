@@ -13,16 +13,17 @@
 	import Story from './Story.svelte';
 
 	let { lang }: { lang: Lang } = $props();
+	let siteTest: SiteTest;
 	onMount(restoreChoice);
 </script>
 
 <Header {lang} page="home" />
 <main id="conteudo" tabindex="-1">
-	<Story {lang} />
+	<Story {lang} ontest={(address) => siteTest.start(address)} />
 	<Places />
 	<Found {lang} />
 	<Rock {lang} />
-	<SiteTest {lang} />
+	<SiteTest {lang} bind:this={siteTest} />
 	<Price {lang} />
 	<Close {lang} />
 </main>

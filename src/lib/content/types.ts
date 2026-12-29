@@ -9,7 +9,7 @@ export type Explained = [short: string, long: string];
 
 export interface Content {
 	nav: { skip: string; test: string; talk: string; otherLanguage: string };
-	hero: { lines: [string, string]; lead: string; talk: string; test: string };
+	hero: { lines: [string, string]; lead: string; talk: string; test: string; question: string; free: string; sent: string };
 	services: { title: string; list: { scene: ServiceScene; title: string; text: string }[] };
 	found: {
 		title: string;
