@@ -5,6 +5,11 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const lang = document.documentElement.lang === 'pt' ? 'pt' : 'en';
 const PATIENCE = 60_000, EXAMPLE = 41;
 
+const decimal = (n, digits) => n.toLocaleString(lang === 'pt' ? 'pt-PT' : 'en-GB', { maximumFractionDigits: digits });
+const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const size = (bytes) => { const kb = bytes / 1024; return kb < 1000 ? `${Math.round(kb)} KB` : `${decimal(kb / 1024, 1)} MB`; };
+const time = (ms, one, many) => { const s = decimal(ms / 1000, ms < 9950 ? 1 : 0); return `${s} ${s === '1' ? one : many}`; };
+
 const TEXT = {
 	pt: {
 		running: 'O Google está a abrir o site. Pode demorar meio minuto.',
@@ -41,6 +46,19 @@ const TEXT = {
 			fonts: ['O texto demora a aparecer', 'A página espera pelo tipo de letra antes de mostrar as palavras.'],
 			cache: ['Quem volta descarrega tudo outra vez', 'O telemóvel podia guardar os ficheiros da primeira visita.'],
 			slow: ['A página demora a abrir num telemóvel', 'O Google não apontou uma causa concreta.']
+		},
+		time: (ms) => `Num telemóvel com rede lenta, o conteúdo principal demora cerca de ${time(ms, 'segundo', 'segundos')} a aparecer.`,
+		// what Google measured on the site itself
+		here: 'Neste site: ',
+		facts: {
+			images: (n) => `cerca de ${size(n)} a mais`,
+			script: (n) => `cerca de ${size(n)} de código que não usa`,
+			blocking: (n) => `podia aparecer cerca de ${time(n, 'segundo', 'segundos')} mais cedo`,
+			server: (n) => `demorou ${time(n, 'segundo', 'segundos')} a responder`,
+			contrast: (n) => count(n, 'texto', 'textos'),
+			tap: (n) => count(n, 'botão ou link', 'botões ou links'),
+			names: (n) => count(n, 'botão, link ou campo', 'botões, links ou campos'),
+			photoText: (n) => count(n, 'fotografia', 'fotografias')
 		},
 		errors: {
 			unreachable: 'O Google não conseguiu abrir esse endereço. Confirme-o e tente de novo.',
@@ -85,6 +103,18 @@ const TEXT = {
 			cache: ['Returning visitors download everything again', 'The phone could keep the files from the first visit.'],
 			slow: ['The page is slow to open on a phone', 'Google didn’t point to a specific cause.']
 		},
+		time: (ms) => `On a phone with a slow connection, the main content takes about ${time(ms, 'second', 'seconds')} to appear.`,
+		here: 'On this site: ',
+		facts: {
+			images: (n) => `about ${size(n)} too much`,
+			script: (n) => `about ${size(n)} of code it doesn’t use`,
+			blocking: (n) => `could appear about ${time(n, 'second', 'seconds')} sooner`,
+			server: (n) => `took ${time(n, 'second', 'seconds')} to answer`,
+			contrast: (n) => count(n, 'piece of text', 'pieces of text'),
+			tap: (n) => count(n, 'button or link', 'buttons or links'),
+			names: (n) => count(n, 'button, link or field', 'buttons, links or fields'),
+			photoText: (n) => count(n, 'photo', 'photos')
+		},
 		errors: {
 			unreachable: 'Google couldn’t open that address. Check it and try again.',
 			timeout: 'The site took more than a minute to answer. Try again or talk to us.',
@@ -102,7 +132,7 @@ const PROBLEMS = {
 	script: [450, 'unused-javascript', 'bootup-time', 'legacy-javascript-insight', 'duplicated-javascript-insight'],
 	server: [400, 'document-latency-insight', 'server-response-time'],
 	title: [400, 'document-title'],
-	jumps: [350, 'cls-culprits-insight', 'unsized-images'],
+	jumps: [350, 'cumulative-layout-shift'],
 	outside: [300, 'third-parties-insight'],
 	zoom: [300, 'meta-viewport'],
 	tap: [250, 'target-size'],
@@ -128,24 +158,46 @@ function parseAddress(typed) {
 	}
 }
 
-/** Milliseconds a visitor would save. A layout that jumps is measured differently: 0.1 counts as one second. */
-function costOf(audit, usual) {
+/** Milliseconds a visitor would save. A page that jumps is measured differently: 0.1 counts as one second. */
+function costOf(audits, id, usual) {
+	const audit = audits[id];
 	if (!audit || (audit.score ?? 1) >= 0.9) return 0;
-	const { CLS = 0, ...times } = audit.metricSavings ?? {};
-	return audit.metricSavings ? Math.max(CLS * 10_000, 0, ...Object.values(times)) : usual;
+	if (id === 'cumulative-layout-shift') return audit.numericValue ? audit.numericValue * 10_000 : usual;
+	const saved = audit.metricSavings ? Math.max(0, ...Object.values(audit.metricSavings)) : usual;
+	// heavy photos cost data even when the page doesn't wait for them
+	return id === 'image-delivery-insight' ? Math.max(saved, (audit.numericValue ?? 0) / 4000) : saved;
+}
+
+/** The figure Google measured for a problem on this site: bytes, milliseconds or how many. Nothing when it is too small to mention. */
+function factOf(id, audits) {
+	const nodes = (...checks) => checks.reduce((sum, c) => sum + (audits[c]?.score === 0 ? (audits[c].details?.items?.length ?? 0) : 0), 0);
+	const over = (n, least) => (n >= least ? n : 0);
+	const { FCP = 0, LCP = 0 } = audits['render-blocking-insight']?.metricSavings ?? {};
+	const server = audits['server-response-time'];
+	return {
+		images: over(audits['image-delivery-insight']?.numericValue, 10_240),
+		script: over(audits['unused-javascript']?.details?.overallSavingsBytes, 10_240),
+		blocking: over(Math.max(FCP, LCP), 100),
+		server: server?.score < 0.9 ? over(server.numericValue, 100) : 0,
+		contrast: nodes('color-contrast'),
+		tap: nodes('target-size'),
+		names: nodes(...PROBLEMS.names.slice(1)),
+		photoText: nodes('image-alt')
+	}[id];
 }
 
 function read(report) {
 	const result = report.lighthouseResult, speed = result?.categories.performance?.score;
 	if (typeof speed !== 'number') return { error: 'unreachable' };
+	const { audits } = result;
 	const fixes = Object.entries(PROBLEMS)
-		.map(([id, [usual, ...checks]]) => ({ id, cost: Math.max(0, ...checks.map((c) => costOf(result.audits[c], usual))) }))
+		.map(([id, [usual, ...checks]]) => ({ id, cost: Math.max(0, ...checks.map((c) => costOf(audits, c, usual))) }))
 		.filter((f) => f.cost > 0)
 		.sort((a, b) => (a.cost === b.cost ? 0 : b.cost - a.cost))
-		.map((f) => f.id)
-		.slice(0, 3);
-	if (!fixes.length && speed < 0.9) fixes.push('slow');
-	return { score: Math.round(speed * 100), fixes };
+		.slice(0, 3)
+		.map(({ id }) => ({ id, fact: factOf(id, audits) }));
+	if (!fixes.length && speed < 0.9) fixes.push({ id: 'slow' });
+	return { score: Math.round(speed * 100), wait: audits['largest-contentful-paint']?.numericValue, fixes };
 }
 
 async function ask(url, signal) {
@@ -165,7 +217,7 @@ async function ask(url, signal) {
 
 function start() {
 	const section = document.querySelector('#testar');
-	const [form, input, button, status, contact, panel, stage, number, arc, verdict, means, todo, list, talk, again] = ['form', 'input', 'button', '[role=status]', 'form a', '.panel', '.stage', 'strong', '.arc', '.verdict', '.means', '.todo', 'ul', '.next a', '.again'].map((s) => section.querySelector(s));
+	const [form, input, button, status, contact, panel, stage, number, arc, verdict, means, todo, list, talk, again, slow] = ['form', 'input', 'button', '[role=status]', 'form a', '.panel', '.stage', 'strong', '.arc', '.verdict', '.means', '.todo', 'ul', '.next a', '.again', '.time'].map((s) => section.querySelector(s));
 	const bands = [...section.querySelectorAll('.scale span')];
 	const example = { says: [verdict.textContent, means.textContent], fixes: [...list.children].map((li) => [...li.children].map((e) => e.textContent)) };
 	let counting = 0, clock = 0, current, testing = '';
@@ -182,9 +234,10 @@ function start() {
 		return which;
 	};
 	const make = (tag, textContent) => Object.assign(document.createElement(tag), { textContent });
-	const say = (fixes) => list.replaceChildren(...fixes.map(([problem, meaning]) => {
+	const say = (fixes) => list.replaceChildren(...fixes.map(([problem, meaning, fact]) => {
 		const li = make('li');
 		li.append(make('b', problem), make('span', meaning));
+		if (fact) li.append(Object.assign(make('span', TEXT.here + fact), { className: 'fact' }));
 		return li;
 	}));
 	/** example, running or done: style.css gives each its own look. */
@@ -259,12 +312,13 @@ function start() {
 			if (form.getBoundingClientRect().top < 0) form.scrollIntoView({ block: 'start' });
 			return;
 		}
-		say(answer.fixes.length ? answer.fixes.map((f) => TEXT.fixes[f]) : [TEXT.nothing]);
+		say(answer.fixes.length ? answer.fixes.map(({ id, fact }) => [...TEXT.fixes[id], fact && TEXT.facts[id](fact)]) : [TEXT.nothing]);
 		explain(TEXT.verdicts[band(answer.score)]);
-		todo.textContent = answer.score >= 90 && !answer.fixes.includes('hidden') ? TEXT.polish : TEXT.first;
+		todo.textContent = answer.score >= 90 && !answer.fixes.some((f) => f.id === 'hidden') ? TEXT.polish : TEXT.first;
 		todo.hidden = !answer.fixes.length;
 		talk.href = `${contact.href.split('?')[0]}?text=${encodeURIComponent(TEXT.message(address, answer.score))}`;
-		status.textContent = TEXT.result(address, answer.score);
+		slow.textContent = answer.wait ? TEXT.time(answer.wait) : '';
+		status.textContent = [TEXT.result(address, answer.score), slow.textContent].join(' ').trim();
 		enter('done', TEXT.done(address));
 		countTo(answer.score);
 	});
