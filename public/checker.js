@@ -9,6 +9,8 @@ const TEXT = {
 	pt: {
 		running: 'O Google está a abrir o site. Pode demorar meio minuto.',
 		result: (address, score) => `${address}: ${score} em 100 em velocidade no telemóvel.`,
+		example: 'Exemplo', testing: (address) => `A testar ${address}`, button: ['Testar', 'A testar…'],
+		done: (address, score) => `Pronto: ${address} ${score >= 90 ? 'é rápido' : score >= 50 ? 'podia ser mais rápido' : 'é lento'}`,
 		badAddress: 'Escreva um endereço, por exemplo oseunegocio.pt.',
 		nothing: 'Nada de urgente',
 		fixes: {
@@ -40,6 +42,8 @@ const TEXT = {
 	en: {
 		running: 'Google is opening the site. It can take half a minute.',
 		result: (address, score) => `${address}: ${score} out of 100 for speed on a phone.`,
+		example: 'Example', testing: (address) => `Testing ${address}`, button: ['Test', 'Testing…'],
+		done: (address, score) => `Done: ${address} ${score >= 90 ? 'is fast' : score >= 50 ? 'could be faster' : 'is slow'}`,
 		badAddress: 'Enter an address, for example yourbusiness.com.',
 		nothing: 'Nothing urgent',
 		fixes: {
@@ -141,15 +145,35 @@ async function ask(url, signal) {
 
 function start() {
 	const section = document.querySelector('#testar');
-	const [form, input, status, contact, number, arc, list, note] = ['form', 'input', '[role=status]', 'form a', 'strong', '.arc', 'ul', '.example'].map((s) => section.querySelector(s));
+	const [form, input, button, status, contact, panel, stage, number, arc, list, todo, note] = ['form', 'input', 'button', '[role=status]', 'form a', '.panel', '.stage', 'strong', '.arc', 'ul', '.todo', '.example'].map((s) => section.querySelector(s));
 	const example = [...list.children].map((li) => li.textContent);
-	let counting = 0, current;
+	let counting = 0, clock = 0, current, testing = '';
 
 	const show = (score) => {
 		number.textContent = Math.round(score);
 		arc.setAttribute('stroke-dasharray', `${score} 100`);
 	};
 	const say = (fixes) => list.replaceChildren(...fixes.map((text) => Object.assign(document.createElement('li'), { textContent: text })));
+	/** example, running or done: style.css gives each its own look. */
+	function enter(name, title) {
+		clearInterval(clock);
+		section.dataset.stage = name;
+		stage.textContent = title;
+		button.textContent = TEXT.button[name === 'running' ? 1 : 0];
+		if (name !== 'running') testing = '';
+	}
+	/** Google gives no progress, so the ring turns and counts the seconds. */
+	function wait(address) {
+		cancelAnimationFrame(counting);
+		enter('running', TEXT.testing(address));
+		const begun = Date.now(), tick = () => (number.textContent = `${Math.floor((Date.now() - begun) / 1000)} s`);
+		arc.setAttribute('stroke-dasharray', '22 100');
+		tick();
+		clock = setInterval(tick, 250);
+		// on a phone the ring is further down, behind the keyboard
+		input.blur();
+		if (panel.getBoundingClientRect().top > innerHeight * 0.4) panel.scrollIntoView({ block: 'start' });
+	}
 	function countTo(score) {
 		cancelAnimationFrame(counting);
 		if (calm) return show(score);
@@ -164,16 +188,19 @@ function start() {
 	/** Back to the example, so an old score never stands under a newer answer. */
 	function forget() {
 		cancelAnimationFrame(counting);
+		enter('example', TEXT.example);
 		show(EXAMPLE);
 		say(example);
-		note.hidden = false;
+		note.hidden = todo.hidden = false;
 	}
 
 	form.addEventListener('submit', async (e) => {
 		e.preventDefault();
+		const typed = input.value.trim(), url = parseAddress(typed);
+		// pressed again while the same address is being tested
+		if (url && url.href === testing) return;
 		current?.abort();
 		contact.hidden = true;
-		const typed = input.value.trim(), url = parseAddress(typed);
 		input.setAttribute('aria-invalid', String(!url));
 		if (!url) {
 			current = undefined;
@@ -181,7 +208,10 @@ function start() {
 			status.textContent = TEXT.badAddress;
 			return input.focus();
 		}
-		const mine = (current = new AbortController());
+		const mine = (current = new AbortController()), address = typed.replace(/^https?:\/\//i, '').replace(/\/$/, '');
+		note.hidden = true;
+		wait(address);
+		testing = url.href;
 		status.textContent = TEXT.running;
 		const answer = await ask(url, mine.signal);
 		// a newer test has taken over
@@ -190,11 +220,13 @@ function start() {
 			forget();
 			contact.hidden = false;
 			status.textContent = TEXT.errors[answer.error];
+			if (form.getBoundingClientRect().top < 0) form.scrollIntoView({ block: 'start' });
 			return;
 		}
 		say(answer.fixes.length ? answer.fixes.map((f) => TEXT.fixes[f]) : [TEXT.nothing]);
-		note.hidden = true;
-		status.textContent = TEXT.result(typed.replace(/^https?:\/\//i, ''), answer.score);
+		todo.hidden = !answer.fixes.length;
+		status.textContent = TEXT.result(address, answer.score);
+		enter('done', TEXT.done(address, answer.score));
 		countTo(answer.score);
 	});
 
