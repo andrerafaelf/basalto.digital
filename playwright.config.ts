@@ -17,5 +17,5 @@ export default defineConfig({
 		{ name: 'firefox', use: { browserName: 'firefox' } },
 		{ name: 'webkit', use: { browserName: 'webkit' } }
 	],
-	webServer: { command: 'node server.mjs', env: { HOST: 'localhost', PORT: '4173' }, url: 'http://localhost:4173', reuseExistingServer: false }
+	webServer: { command: 'node server.mjs', env: { HOST: 'localhost', PORT: '4173', SITE_ALLOW_IPS: '*' }, url: 'http://localhost:4173', reuseExistingServer: false }
 });

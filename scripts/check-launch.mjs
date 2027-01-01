@@ -1,4 +1,5 @@
 // Fails, and names what is missing, until the site can be published: npm run check:launch
+// With --limited, for a site only a few addresses can see, the legal details are named but don't stop it.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -46,6 +47,12 @@ export function wrongInPage(name, html) {
 	return wrong;
 }
 
+/** What can wait while only a few addresses see the site. */
+const LATER = [NAMES.legalName, NAMES.taxNumber, NAMES.address, NAMES.complaintsUrl, NAMES.privacyReviewed];
+
+/** @param {string} problem */
+export const waits = (problem) => LATER.includes(problem.replace('missing: ', '')) || problem.endsWith('still says it is a draft');
+
 const escape = (/** @type {unknown} */ text) => String(text).replaceAll('&', '&amp;').replaceAll('<', '&lt;');
 
 /**
@@ -79,5 +86,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
 		if (key && !files.some((f) => f.endsWith('.js') && text(f).includes(key))) problems.push('the build has no Google key (run npm run build)');
 	}
 	console.log(problems.length ? `Not ready to publish:\n- ${problems.join('\n- ')}` : 'Ready to publish.');
-	process.exit(problems.length ? 1 : 0);
+	const stops = process.argv.includes('--limited') ? problems.filter((p) => !waits(p)) : problems;
+	if (problems.length && !stops.length) console.log('Fine while only a few addresses can see the site.');
+	process.exit(stops.length ? 1 : 0);
 }

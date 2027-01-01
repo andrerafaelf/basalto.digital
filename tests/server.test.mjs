@@ -8,7 +8,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { server } from '../server.mjs';
+import { createSite } from '../server.mjs';
+
+const server = createSite('*');
 
 let base;
 before(async () => {

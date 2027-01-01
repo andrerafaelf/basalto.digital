@@ -4,7 +4,9 @@ import { existsSync, readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { launch } from 'chrome-launcher';
 import lighthouse from 'lighthouse';
-import { server } from '../server.mjs';
+import { createSite } from '../server.mjs';
+
+const server = createSite('*');
 
 const EDGE = ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe'].find(existsSync);
 const ALL = ['/', '/en/', '/sites/', '/en/websites/', '/google/', '/en/google/', '/privacidade/', '/en/privacy/'];

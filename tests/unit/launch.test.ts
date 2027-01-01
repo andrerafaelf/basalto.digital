@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { absentFromPage, missing, wrongInPage } from '../../scripts/check-launch.mjs';
+import { absentFromPage, missing, waits, wrongInPage } from '../../scripts/check-launch.mjs';
 
 const READY = { name: 'x', whatsapp: '351911111111', email: 'a@b.pt', legalName: 'X', taxNumber: '500000000', address: 'Rua X, Funchal', complaintsUrl: 'https://x', privacyReviewed: true };
 test('nothing is missing when everything is supplied', () => expect(missing(READY, 'key')).toEqual([]));
@@ -24,4 +24,10 @@ test('details that would give broken links are caught', () => {
 	expect(missing({ ...READY, whatsapp: '+351 912 345 678' }, 'key')).toHaveLength(1);
 	expect(missing({ ...READY, whatsapp: '912345678' }, 'key')).toHaveLength(1);
 	expect(missing({ ...READY, taxNumber: '123', email: 'a.pt', complaintsUrl: 'livro' }, 'key')).toHaveLength(3);
+});
+test('while only a few addresses see the site, legal details and the draft notice can wait, mistakes cannot', () => {
+	const open = missing({ ...READY, legalName: null, taxNumber: null, address: null, privacyReviewed: false }, 'key');
+	expect(open).toHaveLength(4);
+	expect([...open, ...wrongInPage('a', '<p class="draft">Rascunho</p>')].every(waits)).toBe(true);
+	for (const problem of [...missing({ ...READY, whatsapp: null, email: 'a.pt' }, undefined), ...wrongInPage('a', '351900000000<img src="https://x.pt/a.jpg">'), ...absentFromPage('a', '', READY), 'no finished build: run npm run build']) expect(waits(problem), problem).toBe(false);
 });

@@ -53,17 +53,25 @@ jobs:
       - name: Test the server
         run: npm run test:server
 
-      # Stops the deploy while a contact or legal detail is missing.
+      # Open to everyone (SITE_ALLOW_IPS is *), a missing legal detail stops the deploy.
+      # While only some addresses see the site, those are named and the rest still has to be right.
       - name: Check it can be published
-        run: npm run check:launch
+        run: |
+          if [ "$SITE_ALLOW_IPS" = "*" ]; then npm run check:launch; else npm run check:launch -- --limited; fi
         env:
+          SITE_ALLOW_IPS: ${{ secrets.SITE_ALLOW_IPS }}
           VITE_PSI_KEY: ${{ vars.VITE_PSI_KEY }}
 
       - name: Check deploy script
         run: bash -n deploy/deploy.sh
 
+      - name: Add the Google key to the coming soon page
+        run: printf "export const KEY = '%s';\n" "$KEY" > teaser/key.js
+        env:
+          KEY: ${{ vars.VITE_PSI_KEY }}
+
       - name: Package
-        run: tar -czf basalto-build.tar.gz server.mjs package.json build
+        run: tar -czf basalto-build.tar.gz server.mjs package.json build teaser
 
       - name: Upload build artifact
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
@@ -114,9 +122,13 @@ jobs:
           target: ${{ env.APP_DIR }}
           overwrite: true
 
+      # A secret, because this repo's logs are public. See "Who sees the full site" in README.md.
       - name: Deploy on VPS
         uses: appleboy/ssh-action@v1.0.3
+        env:
+          SITE_ALLOW_IPS: ${{ secrets.SITE_ALLOW_IPS }}
         with:
+          envs: SITE_ALLOW_IPS
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}

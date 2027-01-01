@@ -59,8 +59,8 @@ tar -xzf "$ARTIFACT" -C "$RELEASE_DIR"
 # The service runs as $SERVICE_USER, not the deploy user
 chmod -R a+rX "$RELEASE_DIR"
 
-if [ ! -f "$RELEASE_DIR/server.mjs" ] || [ ! -f "$RELEASE_DIR/build/index.html" ]; then
-  echo "[deploy] FATAL: server.mjs or build/index.html missing from build artifact" >&2
+if [ ! -f "$RELEASE_DIR/server.mjs" ] || [ ! -f "$RELEASE_DIR/build/index.html" ] || [ ! -f "$RELEASE_DIR/teaser/index.html" ]; then
+  echo "[deploy] FATAL: server.mjs, build/index.html or teaser/index.html missing from build artifact" >&2
   exit 1
 fi
 
@@ -76,10 +76,11 @@ find "${APP_DIR:?}/releases" -mindepth 1 -maxdepth 1 -type d -printf '%T@ %p\n' 
   | xargs -r rm -rf
 
 # ─── Service ──────────────────────────────────────────────────────────────────
-# No secrets, so the env file is rewritten on every deploy.
-printf '%s\n' "NODE_ENV=production" "HOST=$SITE_HOST" "PORT=$SITE_PORT" \
+# Rewritten on every deploy. SITE_ALLOW_IPS says who sees the full site; without it
+# everyone gets the coming soon page. systemd reads the file as root.
+printf '%s\n' "NODE_ENV=production" "HOST=$SITE_HOST" "PORT=$SITE_PORT" "SITE_ALLOW_IPS=${SITE_ALLOW_IPS:-}" \
   | sudo tee "$ENV_FILE" > /dev/null
-sudo chmod 0644 "$ENV_FILE"
+sudo chmod 0600 "$ENV_FILE"
 
 sudo cp "$APP_DIR/deploy/basalto.service" /etc/systemd/system/basalto.service
 sudo systemctl daemon-reload

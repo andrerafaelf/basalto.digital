@@ -8,10 +8,21 @@ npm test                # unit tests
 npm run e2e             # in Edge, Firefox and WebKit
 npm run build && npm run test:server
 npm run check:launch    # names anything still missing before it can be published
-npm start               # http://127.0.0.1:4300
+npm start               # http://127.0.0.1:4300, shows the coming soon page unless SITE_ALLOW_IPS is *
 ```
 
 Contact and legal details are in `src/lib/site.ts`. The Google PageSpeed key goes in `.env` locally and in the repo variable `VITE_PSI_KEY` for deploys.
+
+## Who sees the full site
+
+Until launch, `server.mjs` gives the full site only to the addresses in `SITE_ALLOW_IPS`. Everyone else gets the coming soon page in `teaser/`, and a 404 for anything that belongs to the full site. It is a repo **secret**, because this repo's logs are public, so GitHub won't show its value again. It takes comma-separated IPv4 or IPv6 addresses or ranges:
+
+```sh
+gh secret set SITE_ALLOW_IPS      # asks for the list
+gh workflow run deploy.yml        # the change only counts after a deploy
+```
+
+To launch, set it to `*` and deploy. The deploy then fails until every legal detail in `src/lib/site.ts` is filled in. Without the secret, everyone gets the coming soon page.
 
 ## Hosting
 
